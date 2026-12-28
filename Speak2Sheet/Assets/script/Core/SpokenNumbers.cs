@@ -8,6 +8,8 @@ namespace Speak2Sheet
     /// <summary>Reads Greek and English number words and digits out of a speech transcript.</summary>
     public static class SpokenNumbers
     {
+        private const string Spoken = "spoken"; // marks a separator that was said as a word
+
         private enum Kind { Number, Separator, Half, Other }
 
         private readonly struct Item
@@ -54,6 +56,10 @@ namespace Speak2Sheet
         public static string ExtractIdDigits(string transcript)
             => string.Concat(Read(transcript).Where(i => i.Kind == Kind.Number).Select(i => i.Digits));
 
+        /// <summary>"Student 12", but not "wait two minutes".</summary>
+        public static bool EndsWithNumber(string transcript)
+            => Read(transcript).Where(item => item.Kind != Kind.Separator).Select(item => item.Kind).DefaultIfEmpty(Kind.Other).Last() == Kind.Number;
+
         /// <summary>
         /// Reads a single grade: "επτά κόμμα πέντε", "7,5", "επτά και μισό", "εφτάμισι", "seven point five", "seven and a half".
         /// Fails when there is no number, more than one, or one that is not a valid grade,
@@ -64,6 +70,7 @@ namespace Speak2Sheet
             grade = 0m;
             var items = Read(transcript);
             string found = null;
+            if (SaysCommaAlone(items)) return false; // the rest of the grade was not understood
 
             for (int i = 0; i < items.Count; i++)
             {
@@ -102,6 +109,32 @@ namespace Speak2Sheet
         private static readonly HashSet<string> Fillers = new HashSet<string>
             { "ΜΕ", "ΒΑΘΜΟΣ", "ΒΑΘΜΟ", "ΠΑΙΡΝΕΙ", "ΠΗΡΕ", "ΕΧΕΙ", "GRADE", "GETS", "GOT", "WITH", "HAS", "A" };
 
+        // Said around a grade when talking to the app: "βάλε του επτά, παρακαλώ"
+        private static readonly HashSet<string> Requests = new HashSet<string>
+        {
+            "ΒΑΛΕ", "ΒΑΛΤΕ", "ΔΩΣΕ", "ΓΡΑΨΕ", "ΤΟΥ", "ΤΗΣ", "ΤΟ", "ΤΟΝ", "ΤΗΝ", "ΕΝΑ", "ΕΙΝΑΙ", "ΛΟΙΠΟΝ", "ΕΝΤΑΞΕΙ",
+            "GIVE", "PUT", "WRITE", "HIM", "HER", "THEM", "IT", "IS", "THE", "AN", "OK", "OKAY"
+        };
+        private static readonly HashSet<string> Thanks = new HashSet<string> { "ΠΑΡΑΚΑΛΩ", "ΕΥΧΑΡΙΣΤΩ", "PLEASE", "THANKS", "THANK", "YOU" };
+
+        /// <summary>
+        /// Reads the grade in a whole sentence. It has to come last, or else "wait two minutes" would be a 2. "Ένα" and
+        /// "one" are ordinary words too ("this one"), so they only count next to words that belong to a grade.
+        /// </summary>
+        public static bool TryParseGradeInSentence(string transcript, out decimal grade)
+        {
+            if (TryParseOnlyGrade(transcript, out grade)) return true;
+
+            var words = (transcript ?? "").Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries).ToList();
+            while (words.Count > 0 && Thanks.Contains(Bare(words.Last()))) words.RemoveAt(words.Count - 1);
+            string sentence = string.Join(" ", words);
+            if (TryParseOnlyGrade(sentence, out grade)) return true;
+            if (!TrySplitGrade(sentence, out string before, out grade)) return false;
+            return grade != 1 || before.Split(' ').Select(Bare).All(word => Requests.Contains(word) || Fillers.Contains(word));
+        }
+
+        private static string Bare(string word) => TextNormalizer.Normalize(word).Trim('.', ',', ':', '!', ';');
+
         /// <summary>Takes a grade off the end: "Παπαδόπουλος επτά και μισό" => "Παπαδόπουλος" and 7.5. Numbers before it would be an ID, whose last digit is no grade.</summary>
         public static bool TrySplitGrade(string transcript, out string before, out decimal grade)
         {
@@ -111,7 +144,7 @@ namespace Speak2Sheet
                 if (!TryParseOnlyGrade(string.Join(" ", words.Skip(i)), out grade)) continue;
                 if (ExtractIdDigits(string.Join(" ", words.Take(i))) != "") break;
                 var rest = words.Take(i).ToList();
-                while (rest.Count > 1 && Fillers.Contains(TextNormalizer.Normalize(rest.Last()).Trim('.', ',', ':'))) rest.RemoveAt(rest.Count - 1);
+                while (rest.Count > 1 && Fillers.Contains(Bare(rest.Last()))) rest.RemoveAt(rest.Count - 1);
                 before = string.Join(" ", rest);
                 return true;
             }
@@ -119,6 +152,11 @@ namespace Speak2Sheet
             grade = 0m;
             return false;
         }
+
+        /// <summary>Whether "κόμμα" or "point" was said without a number on both sides. A comma the recogniser wrote means nothing.</summary>
+        private static bool SaysCommaAlone(List<Item> items)
+            => Enumerable.Range(0, items.Count).Any(i => items[i].Kind == Kind.Separator && items[i].Digits == Spoken
+                && (i == 0 || items[i - 1].Kind != Kind.Number || KindAt(items, i + 1) != Kind.Number));
 
         private static Kind KindAt(List<Item> items, int index)
             => index < items.Count ? items[index].Kind : Kind.Other;
@@ -161,10 +199,15 @@ namespace Speak2Sheet
 
                 CloseNumber();
                 if (char.IsDigit(token[0])) items.Add(new Item(Kind.Number, token));
-                else if (token == "." || token == "," || token == "POINT")
+                else if (token == "." || token == "," || token == "POINT" || token == "ΚΟΜΜΑ")
                 {
-                    if (items.Count == 0 || items[items.Count - 1].Kind != Kind.Separator)
-                        items.Add(new Item(Kind.Separator));
+                    bool spoken = char.IsLetter(token[0]);
+                    if (items.Count > 0 && items[items.Count - 1].Kind == Kind.Separator)
+                    {
+                        if (!spoken) continue;
+                        items.RemoveAt(items.Count - 1);
+                    }
+                    items.Add(new Item(Kind.Separator, spoken ? Spoken : null));
                 }
                 else if (IsHalf(token)) items.Add(new Item(Kind.Half));
                 else if (LeadsToHalf(tokens, i)) { }
@@ -190,6 +233,23 @@ namespace Speak2Sheet
             return i < tokens.Count && IsHalf(tokens[i]);
         }
 
+        private static bool IsNumber(string token) => Words.ContainsKey(token) || TrySplitTens(token, out _, out _);
+
+        /// <summary>ΕΙΚΟΣΙΠΕΝΤΕ => ΕΙΚΟΣΙ and ΠΕΝΤΕ, the way such numbers are often written.</summary>
+        private static bool TrySplitTens(string token, out string tens, out string units)
+        {
+            tens = units = null;
+            if (Words.ContainsKey(token)) return false;
+            for (int length = 5; length < token.Length; length++)
+            {
+                tens = token.Substring(0, length);
+                units = token.Substring(length);
+                if (Words.TryGetValue(tens, out int ten) && ten >= 20 && ten < 100
+                    && Words.TryGetValue(units, out int unit) && Combines(ten, unit)) return true;
+            }
+            return false;
+        }
+
         /// <summary>Splits words Whisper glues together: ΕΦΤΑΚΟΜΜΑΠΕΝΤΕ and ΕΦΤΑΜΙΣΙ.</summary>
         private static IEnumerable<string> Expand(string token)
         {
@@ -197,9 +257,11 @@ namespace Speak2Sheet
             if (comma.Success)
             {
                 string before = comma.Groups[1].Value, after = comma.Groups[2].Value;
-                if ((before == "" || Words.ContainsKey(before)) && (after == "" || Words.ContainsKey(after)))
-                    return new[] { before, ",", after }.Where(t => t != "");
+                if ((before == "" || IsNumber(before)) && (after == "" || IsNumber(after)))
+                    return Expand(before).Append("ΚΟΜΜΑ").Concat(Expand(after)).Where(t => t != "");
             }
+
+            if (TrySplitTens(token, out string tens, out string units)) return new[] { tens, units };
 
             var half = Regex.Match(token, "^(.+)ΜΙΣ[ΙΗΥ]$");
             if (half.Success)

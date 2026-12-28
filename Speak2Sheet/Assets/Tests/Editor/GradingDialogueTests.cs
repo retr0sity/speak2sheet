@@ -98,15 +98,35 @@ namespace Speak2Sheet.Tests
         [TestCase("Βάλε του επτά")]
         [TestCase("Καραγιάννη επτά")]
         [TestCase("Βασιλική, 7")]
+        [TestCase("Βάλε επτά, παρακαλώ.")]
+        [TestCase("Give her a seven please")]
+        [TestCase("Εντάξει, επτά")]
         public void OtherWordsAroundAGradeDoNotMatter(string transcript)
         {
             Say("Καραγιάννη");
             Expect(transcript, ReplyKind.Graded, 2, 7);
         }
 
+        [TestCase("ένα")]
+        [TestCase("One.")]
+        [TestCase("Βάλε της ένα")]
+        [TestCase("give her a one")]
+        [TestCase("Καραγιάννη ένα")]
+        public void AOneCanStillBeGiven(string transcript)
+        {
+            Say("Καραγιάννη");
+            Expect(transcript, ReplyKind.Graded, 2, 1);
+        }
+
         [TestCase("τι ώρα είναι")]
         [TestCase("πέντε ή έξι")]
         [TestCase("δώδεκα")]
+        [TestCase("περίμενε ένα λεπτό")]
+        [TestCase("έχω δύο παιδιά εδώ")]
+        [TestCase("wait one second")]
+        [TestCase("not that one")]
+        [TestCase("this one")]
+        [TestCase("άλλο ένα")]
         public void AnUnclearGradeIsNotWritten(string transcript)
         {
             Say("Καραγιάννη");
@@ -122,6 +142,16 @@ namespace Speak2Sheet.Tests
             Expect("οκτώ", ReplyKind.Graded, 2, 8);
             Say("Undo");
             Assert.AreEqual(-1, dialogue.Hear("undo", Names, Ids).Student, "the change before that belongs to somebody else");
+        }
+
+        [Test]
+        public void UndoOfATypedChangeAsksForNobody()
+        {
+            Say("Καραγιάννη επτά");
+            dialogue.ChangedByHand();
+            Expect("Αναίρεση", ReplyKind.Undo);
+            Assert.AreEqual(-1, dialogue.Student);
+            Expect("επόμενος", ReplyKind.Selected, 3);
         }
 
         [Test]
@@ -149,6 +179,19 @@ namespace Speak2Sheet.Tests
         [Test]
         public void ALoneGradeDoesNotSelectAnybody()
             => Assert.AreNotEqual(ReplyKind.Selected, Say("επτά").Kind);
+
+        [Test]
+        public void ChatterDoesNotPickAShortId()
+        {
+            string[] numbers = { "1", "2", "3", "4", "", "12", "13" };
+            dialogue.Hear("Καραγιάννη", Names, numbers);
+            Assert.AreEqual(ReplyKind.NoGrade, dialogue.Hear("περίμενε ένα λεπτό", Names, numbers).Kind);
+            Assert.AreEqual(2, dialogue.Student);
+            Assert.AreEqual(5, dialogue.Hear("φοιτητής δώδεκα", Names, numbers).Student);
+            dialogue.StartOver();
+            Assert.AreEqual(ReplyKind.NotFound, dialogue.Hear("wait two minutes", Names, numbers).Kind);
+            Assert.AreEqual(1, dialogue.Hear("student 2", Names, numbers).Student);
+        }
 
         [Test]
         public void ARoughMatchHasToBeConfirmed()

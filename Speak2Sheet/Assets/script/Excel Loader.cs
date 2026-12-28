@@ -60,6 +60,9 @@ public class ExcelLoader : MonoBehaviour
     /// <summary>Raised after another file was opened; row numbers from the previous one are void.</summary>
     public event Action Loaded;
 
+    /// <summary>Raised when a cell was typed or a change taken back with the mouse, not by voice.</summary>
+    public event Action ChangedByHand;
+
     /// <summary>Whether the ID, name and grade columns were recognised or chosen for this file.</summary>
     public bool HasKnownColumns { get; private set; }
 
@@ -72,8 +75,15 @@ public class ExcelLoader : MonoBehaviour
     public int IdColumnIndex => idColumnIndex;
     public int GradeColumnIndex => gradeColumnIndex;
     public void SetIdColumnIndex(int idx)    { idColumnIndex    = idx; ColumnsChanged(); }
-    public void SetNameColumnIndex(int idx)  { nameColumnIndex  = idx; ColumnsChanged(); }
+    public void SetNameColumnIndex(int idx)  { nameColumnIndex  = idx; FindFirstNames(); ColumnsChanged(); }
     public void SetGradeColumnIndex(int idx) { gradeColumnIndex = idx; ColumnsChanged(); }
+
+    private int? firstNameColumn; // when the name column holds only surnames
+
+    private void FindFirstNames()
+        => firstNameColumn = gradebook != null && startRowIndex > 0
+            ? HeaderDetector.FirstNameColumn(gradebook, startRowIndex - 1, nameColumnIndex)
+            : null;
 
     private void ColumnsChanged()
     {
@@ -112,7 +122,11 @@ public class ExcelLoader : MonoBehaviour
         }
     }
 
-    private void UndoLastChange() => Undo();
+    private void UndoLastChange()
+    {
+        ChangedByHand?.Invoke();
+        Undo();
+    }
 
     /// <summary>Reverts the latest change, if there is one.</summary>
     public bool Undo()
@@ -165,7 +179,9 @@ public class ExcelLoader : MonoBehaviour
         if (TrySave()) Noticed?.Invoke("saved", new object[0]);
     }
 
-    private bool TrySave()
+    private bool toldAboutOtherVersion; // saving again on purpose then replaces it
+
+    private bool TrySave(bool onPurpose = true)
     {
         if (gradebook == null)
         {
@@ -175,8 +191,15 @@ public class ExcelLoader : MonoBehaviour
 
         try
         {
-            gradebook.Save();
+            gradebook.Save(onPurpose && toldAboutOtherVersion);
+            toldAboutOtherVersion = false;
             return true;
+        }
+        catch (ChangedElsewhereException)
+        {
+            toldAboutOtherVersion = true;
+            Failed?.Invoke("changed_elsewhere", null);
+            return false;
         }
         catch (Exception ex)
         {
@@ -187,13 +210,14 @@ public class ExcelLoader : MonoBehaviour
     }
 
     /// <summary>Saves without reporting success, for auto-save.</summary>
-    public void SaveFile() => TrySave();
+    public void SaveFile() => TrySave(onPurpose: false);
 
     public void LoadAndDisplayExcel(string filePath)
     {
         try
         {
             gradebook = Gradebook.Load(filePath);
+            toldAboutOtherVersion = false;
             bool recognised = ApplyDetectedLayout();
             PopulateGrid();
             UpdateUndoButton();
@@ -225,7 +249,9 @@ public class ExcelLoader : MonoBehaviour
         nameColumnIndex = chosen?[1] ?? layout.NameColumn ?? nameColumnIndex;
         gradeColumnIndex = chosen?[2] ?? layout.GradeColumn ?? gradeColumnIndex;
 
-        foreach (int column in new[] { idColumnIndex, nameColumnIndex, gradeColumnIndex })
+        FindFirstNames();
+
+        foreach (int column in new[] { idColumnIndex, nameColumnIndex, firstNameColumn ?? nameColumnIndex, gradeColumnIndex })
             if (!desiredColumns.Contains(column))
                 desiredColumns.Add(column);
         desiredColumns.Sort();
@@ -282,13 +308,25 @@ public class ExcelLoader : MonoBehaviour
     }
 
     /// <summary>The names and IDs from the first student row on.</summary>
-    public List<string> StudentNames => GetColumn(nameColumnIndex);
+    public List<string> StudentNames => firstNameColumn.HasValue
+        ? GetColumn(nameColumnIndex).Zip(GetColumn(firstNameColumn.Value), FullName).ToList()
+        : GetColumn(nameColumnIndex);
     public List<string> StudentIds => GetColumn(idColumnIndex);
+
+    public string StudentName(int row) => firstNameColumn.HasValue
+        ? FullName(GetCellValue(row, nameColumnIndex), GetCellValue(row, firstNameColumn.Value))
+        : GetCellValue(row, nameColumnIndex);
+
+    private static string FullName(string surname, string firstName) => $"{surname.Trim()} {firstName.Trim()}".Trim();
 
     private List<string> GetColumn(int columnIndex)
         => gradebook?.GetColumn(columnIndex, startRowIndex) ?? new List<string>();
 
-    private void OnEdited(int row, int column, string text) => UpdateCell(row, column, text);
+    private void OnEdited(int row, int column, string text)
+    {
+        ChangedByHand?.Invoke();
+        UpdateCell(row, column, text);
+    }
 
     /// <returns>Whether the cell now holds the value.</returns>
     public bool UpdateCell(int rowIndex, int colIndex, string newValue)

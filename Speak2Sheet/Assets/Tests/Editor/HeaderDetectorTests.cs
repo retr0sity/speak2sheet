@@ -6,7 +6,9 @@ namespace Speak2Sheet.Tests
 {
     public class HeaderDetectorTests : GradebookTestBase
     {
-        private GradebookLayout Detect(params string[][] rows)
+        private GradebookLayout Detect(params string[][] rows) => HeaderDetector.Detect(Load(rows));
+
+        private Gradebook Load(params string[][] rows)
         {
             var workbook = new XSSFWorkbook();
             var sheet = workbook.CreateSheet("Grades");
@@ -18,7 +20,7 @@ namespace Speak2Sheet.Tests
             }
             string path = Path.Combine(Folder, "headers.xlsx");
             using (var stream = File.Create(path)) workbook.Write(stream, true);
-            return HeaderDetector.Detect(Gradebook.Load(path));
+            return Gradebook.Load(path);
         }
 
         private static void AssertLayout(GradebookLayout layout, int? row, int? id, int? name, int? grade)
@@ -47,6 +49,18 @@ namespace Speak2Sheet.Tests
             => AssertLayout(Detect(
                 new[] { "Student_ID:", "First name", "Last name", "Grade (0-10)" },
                 new[] { "1", "Eleni", "Dimou", "" }), 0, 0, 2, 3);
+
+        [TestCase("ΑΜ", "Επώνυμο", "Όνομα", 1, 2)]
+        [TestCase("ID", "First name", "Last name", 2, 1)]
+        [TestCase("ID", "Surname", "Name", 1, 2)]
+        [TestCase("ΑΜ", "Επώνυμο", "Όνομα πατρός", 1, null)]
+        [TestCase("ΑΜ", "Ονοματεπώνυμο", "Όνομα", 1, null)]
+        public void FindsFirstNamesNextToSurnames(string id, string second, string third, int name, int? firstName)
+        {
+            var book = Load(new[] { id, second, third, "Grade" }, new[] { "1", "Α", "Β", "" });
+            Assert.AreEqual(name, HeaderDetector.Detect(book).NameColumn);
+            Assert.AreEqual(firstName, HeaderDetector.FirstNameColumn(book, 0, name));
+        }
 
         [Test]
         public void PrefersTheFinalGrade()

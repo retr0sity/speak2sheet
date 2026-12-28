@@ -39,7 +39,7 @@ namespace Speak2Sheet
         // Distances per word of a name: one letter or one sound off still counts as close
         private const int CloseWord = 3;
         private const int ClearLead = 2;
-        private const int ShortestClearId = 3;
+        public const int ShortestClearId = 3; // digits; fewer turn up in ordinary sentences
 
         /// <summary>Like <see cref="FindByName"/>, and tells whether somebody is clearly meant.</summary>
         public static Matches LookUpName(IReadOnlyList<string> names, string query)

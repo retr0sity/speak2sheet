@@ -75,6 +75,9 @@ namespace Speak2Sheet
             waitingGrade = null;
         }
 
+        /// <summary>The latest change is no longer the spoken grade, so taking it back says nothing about that student.</summary>
+        public void ChangedByHand() => canRegrade = false;
+
         /// <summary>For another file: also forgets who was graded last.</summary>
         public void Reset()
         {
@@ -132,8 +135,9 @@ namespace Speak2Sheet
             if (Student >= 0 && (found.Close.Count == 0 || found.Close.Contains(Student)))
             {
                 // Not about somebody else, so it was meant as the grade: "βάλε του επτά"
-                return SpokenNumbers.TryParseGrade(text, out decimal value)
-                    ? Write(Student, value)
+                bool named = grade.HasValue && found.Close.Contains(Student); // "Καραγιάννη ένα"
+                return named || SpokenNumbers.TryParseGradeInSentence(text, out alone)
+                    ? Write(Student, named ? grade.Value : alone)
                     : new Reply { Kind = ReplyKind.NoGrade, Heard = text };
             }
 
@@ -173,7 +177,9 @@ namespace Speak2Sheet
         private Matches Find(string who, bool hasGrade, string text, IReadOnlyList<string> names, IReadOnlyList<string> ids)
         {
             string digits = SpokenNumbers.ExtractIdDigits(hasGrade ? who : text);
-            if (digits.Length > 0) return Narrow(StudentMatcher.LookUpId(ids, digits));
+            // In a list numbered 1, 2, 3, the number in "wait one minute" would be somebody's ID
+            bool isId = digits.Length >= StudentMatcher.ShortestClearId || digits.Length > 0 && SpokenNumbers.EndsWithNumber(text);
+            if (isId) return Narrow(StudentMatcher.LookUpId(ids, digits));
 
             var byName = Narrow(StudentMatcher.LookUpName(names, who));
             if (byName.All.Count > 0 || !hasGrade) return byName;

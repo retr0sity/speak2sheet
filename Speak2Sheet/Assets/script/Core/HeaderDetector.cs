@@ -27,8 +27,10 @@ namespace Speak2Sheet
         };
         private static readonly string[] NameTitles =
         {
-            "ΟΝΟΜΑΤΕΠΩΝΥΜΟ", "ΕΠΩΝΥΜΟ", "FULL NAME", "STUDENT NAME", "LAST NAME", "SURNAME", "NAME", "STUDENT", "ΦΟΙΤΗΤΗΣ", "ΟΝΟΜΑ"
+            "ΟΝΟΜΑΤΕΠΩΝΥΜΟ", "ΕΠΩΝΥΜΟ", "ΕΠΙΘΕΤΟ", "FULL NAME", "STUDENT NAME", "LAST NAME", "SURNAME", "FAMILY NAME", "NAME", "STUDENT", "ΦΟΙΤΗΤΗΣ", "ΟΝΟΜΑ"
         };
+        private static readonly string[] SurnameTitles = { "ΕΠΩΝΥΜΟ", "ΕΠΙΘΕΤΟ", "LAST NAME", "SURNAME", "FAMILY NAME" };
+        private static readonly string[] FirstNameTitles = { "ΟΝΟΜΑ", "FIRST NAME", "GIVEN NAME", "NAME" };
         private static readonly string[] GradeTitles =
         {
             "ΤΕΛΙΚΟΣ ΒΑΘΜΟΣ", "ΤΕΛΙΚΗ ΒΑΘΜΟΛΟΓΙΑ", "FINAL GRADE", "ΒΑΘΜΟΛΟΓΙΑ", "ΒΑΘΜΟΣ", "GRADE", "MARK", "SCORE"
@@ -55,6 +57,17 @@ namespace Speak2Sheet
                 best = new GradebookLayout { HeaderRow = row, IdColumn = id, NameColumn = name, GradeColumn = grade };
             }
             return best;
+        }
+
+        /// <summary>The column with the first names, if the name column holds only surnames.</summary>
+        public static int? FirstNameColumn(Gradebook book, int headerRow, int nameColumn)
+        {
+            string TitleOf(int column) => Clean(book.GetText(headerRow, column));
+            if (!SurnameTitles.Contains(TitleOf(nameColumn))) return null;
+
+            var columns = Enumerable.Range(0, Math.Min(ColumnsToSearch, book.ColumnCount))
+                .Where(column => FirstNameTitles.Contains(TitleOf(column))).ToList();
+            return columns.Count == 1 ? columns[0] : (int?)null;
         }
 
         private static int? Find(List<string> titles, string[] wanted, Func<int, bool> isUsable, bool allowTies = true)
