@@ -153,7 +153,7 @@ public class ExcelLoader : MonoBehaviour
     }
 
     private void ShowFileDialog() => AskAboutUnsaved(() =>
-        FilePicker.Open("pick_gradebook", Texts.Get("pick_excel"), new[] { ".xls", ".xlsx" }, LoadAndDisplayExcel));
+        FilePicker.Open("pick_gradebook", Texts.Get("pick_excel"), new[] { ".ods", ".fods", ".csv", ".tsv", ".xls", ".xlsm", ".xlsx" }, LoadAndDisplayExcel));
 
     /// <summary>Continues at once when nothing would be lost.</summary>
     private void AskAboutUnsaved(Action proceed)
@@ -212,7 +212,7 @@ public class ExcelLoader : MonoBehaviour
         }
         catch (Exception ex)
         {
-            Debug.LogError($"Failed to save Excel file: {ex.Message}");
+            Debug.LogError($"Failed to save the file: {ex.Message}");
             Failed?.Invoke("save_failed", null);
             return false;
         }
@@ -242,7 +242,7 @@ public class ExcelLoader : MonoBehaviour
         }
         catch (Exception ex)
         {
-            Debug.LogError($"Failed to load Excel file: {ex.Message}");
+            Debug.LogError($"Failed to load the file: {ex.Message}");
             Failed?.Invoke(ex is IOException ? "load_failed" : "load_invalid", null);
         }
     }

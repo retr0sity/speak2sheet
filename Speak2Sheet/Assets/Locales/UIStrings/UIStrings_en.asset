@@ -75,11 +75,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 203283845669744640
-    m_Localized: Choose the Excel file with your students
+    m_Localized: "Choose the file with your students"
     m_Metadata:
       m_Items: []
   - m_Id: 203283845678133248
-    m_Localized: Open Excel file
+    m_Localized: "Open a gradebook"
     m_Metadata:
       m_Items: []
   - m_Id: 203283845757825024

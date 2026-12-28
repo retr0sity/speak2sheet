@@ -12,7 +12,7 @@ const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 // Student data must never get into a public repository. Invented examples can be allowed here one by one.
 const examples = new Set(['Speak2Sheet/Assets/Excel Tests/grades.xlsx']);
 for (const file of files)
-  if (!examples.has(file) && /\.(xlsx?|xlsm|csv|wav|mp3|m4a|ogg)$/i.test(file)) report(file, 'gradebooks and recordings do not belong in the repository');
+  if (!examples.has(file) && /\.(xls[xmb]?|f?ods|csv|tsv|wav|mp3|m4a|ogg)$/i.test(file)) report(file, 'gradebooks and recordings do not belong in the repository');
 
 for (const file of files)
   if (fs.statSync(file).size > 50 * 1024 * 1024) report(file, 'larger than 50 MB');
