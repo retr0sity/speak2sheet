@@ -60,6 +60,9 @@ public class ExcelLoader : MonoBehaviour
     /// <summary>Raised after another file was opened; row numbers from the previous one are void.</summary>
     public event Action Loaded;
 
+    /// <summary>Raised when a cell was typed or a change taken back with the mouse, not by voice.</summary>
+    public event Action ChangedByHand;
+
     /// <summary>Whether the ID, name and grade columns were recognised or chosen for this file.</summary>
     public bool HasKnownColumns { get; private set; }
 
@@ -112,7 +115,11 @@ public class ExcelLoader : MonoBehaviour
         }
     }
 
-    private void UndoLastChange() => Undo();
+    private void UndoLastChange()
+    {
+        ChangedByHand?.Invoke();
+        Undo();
+    }
 
     /// <summary>Reverts the latest change, if there is one.</summary>
     public bool Undo()
@@ -288,7 +295,11 @@ public class ExcelLoader : MonoBehaviour
     private List<string> GetColumn(int columnIndex)
         => gradebook?.GetColumn(columnIndex, startRowIndex) ?? new List<string>();
 
-    private void OnEdited(int row, int column, string text) => UpdateCell(row, column, text);
+    private void OnEdited(int row, int column, string text)
+    {
+        ChangedByHand?.Invoke();
+        UpdateCell(row, column, text);
+    }
 
     /// <returns>Whether the cell now holds the value.</returns>
     public bool UpdateCell(int rowIndex, int colIndex, string newValue)

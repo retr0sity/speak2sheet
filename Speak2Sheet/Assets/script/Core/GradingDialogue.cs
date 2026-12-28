@@ -75,6 +75,9 @@ namespace Speak2Sheet
             waitingGrade = null;
         }
 
+        /// <summary>The latest change is no longer the spoken grade, so taking it back says nothing about that student.</summary>
+        public void ChangedByHand() => canRegrade = false;
+
         /// <summary>For another file: also forgets who was graded last.</summary>
         public void Reset()
         {
