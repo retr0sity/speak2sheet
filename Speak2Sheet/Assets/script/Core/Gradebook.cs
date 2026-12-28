@@ -39,6 +39,7 @@ namespace Speak2Sheet
         private readonly ISheet sheet;
         private readonly DataTable table;
         private readonly Stack<Change> undoStack = new Stack<Change>();
+        private bool backedUp;
 
         // ExcelDataReader needs the legacy code pages, which are not registered by default.
         static Gradebook() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -54,6 +55,11 @@ namespace Speak2Sheet
         public int RowCount => table.Rows.Count;
         public int ColumnCount => table.Columns.Count;
         public bool CanUndo => undoStack.Count > 0;
+
+        /// <summary>Copy of the file as it was when opened, made the first time it is saved.</summary>
+        public string BackupPath => Path.Combine(
+            Path.GetDirectoryName(path) ?? "",
+            Path.GetFileNameWithoutExtension(path) + ".backup" + Path.GetExtension(path));
 
         public static Gradebook Load(string path)
         {
@@ -124,10 +130,28 @@ namespace Speak2Sheet
             return true;
         }
 
+        /// <summary>
+        /// Writes to a temporary file and then swaps it in, so a failed save leaves the original intact.
+        /// </summary>
         public void Save()
         {
-            using (var stream = new FileStream(path, FileMode.Create, FileAccess.Write))
-                workbook.Write(stream, true);
+            string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write))
+                    workbook.Write(stream, true);
+
+                if (!backedUp)
+                {
+                    File.Copy(path, BackupPath, true);
+                    backedUp = true;
+                }
+                File.Replace(temp, path, null);
+            }
+            finally
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
         }
 
         private bool Contains(int row, int column)

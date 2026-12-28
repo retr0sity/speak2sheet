@@ -131,6 +131,7 @@ public class ExcelLoader : MonoBehaviour
         catch (Exception ex)
         {
             Debug.LogError($"Failed to save Excel file: {ex.Message}");
+            Failed?.Invoke("save_failed", ex.Message);
         }
     }
 
