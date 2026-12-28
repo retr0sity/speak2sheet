@@ -56,6 +56,18 @@ public class GradeTable : MonoBehaviour, IPointerClickHandler
         gradeColumnTint.enabled = flash.enabled = false;
         scroll.onValueChanged.AddListener(_ => FillRows());
         editField.onEndEdit.AddListener(EndEdit);
+        Theme.Changed += ApplyTheme;
+        ApplyTheme();
+    }
+
+    private void OnDestroy() => Theme.Changed -= ApplyTheme;
+
+    private void ApplyTheme()
+    {
+        editField.caretColor = Theme.Get(Tone.GreenInk);
+        editField.selectionColor = Theme.Get(Tone.MintMedium);
+        flash.enabled = false;
+        if (book != null) Build();
     }
 
     private void LateUpdate()
@@ -110,7 +122,7 @@ public class GradeTable : MonoBehaviour, IPointerClickHandler
         int column = columns.IndexOf(gradeColumn);
         if (column < 0) return;
         Place(flash.rectTransform, lefts[column], (row - firstRow) * RowHeight, widths[column], RowHeight);
-        flash.color = Theme.Mint;
+        flash.color = Theme.Get(Tone.Flash);
         flash.enabled = true;
     }
 
@@ -164,7 +176,7 @@ public class GradeTable : MonoBehaviour, IPointerClickHandler
             var title = Instantiate(headerTemplate, header);
             title.gameObject.SetActive(true);
             title.text = Title(columns[i]);
-            title.color = columns[i] == gradeColumn ? Theme.Green : Theme.InkSoft;
+            title.color = columns[i] == gradeColumn ? Theme.Get(Tone.GreenInk) : Theme.Get(Tone.InkSoft);
             Place(title.rectTransform, lefts[i] + Padding, 0, widths[i] - Padding, header.rect.height);
             headers.Add(title.gameObject);
         }
@@ -195,7 +207,7 @@ public class GradeTable : MonoBehaviour, IPointerClickHandler
         }
 
         var row = new Row { Background = background, Number = Cell(0, NumberWidth) };
-        row.Number.color = Theme.InkSoft;
+        row.Number.color = Theme.Get(Tone.InkSoft);
         row.Cells = columns.Select((column, i) => Cell(lefts[i], widths[i])).ToArray();
         for (int i = 0; i < columns.Count; i++)
             if (columns[i] == gradeColumn) row.Cells[i].fontStyle = FontStyles.Bold;
@@ -213,7 +225,7 @@ public class GradeTable : MonoBehaviour, IPointerClickHandler
         {
             int index = firstRow + top + i;
             rows[i].Background.rectTransform.anchoredPosition = new Vector2(0, -(top + i) * RowHeight);
-            rows[i].Background.color = index == selected ? Theme.MintMedium : Color.clear;
+            rows[i].Background.color = index == selected ? Theme.Get(Tone.MintMedium) : Color.clear;
             rows[i].Number.text = (top + i + 1).ToString();
             for (int c = 0; c < columns.Count; c++)
                 rows[i].Cells[c].text = book.GetText(index, columns[c]);

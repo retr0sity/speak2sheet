@@ -6,7 +6,10 @@ This project was developed as part of my **Bachelor Thesis** in the Digital Syst
 📄 **Official Thesis PDF:**  
 [https://ir.lib.uth.gr/xmlui/bitstream/handle/11615/86513/32043.pdf?sequence=4](http://ir.lib.uth.gr/xmlui/bitstream/handle/11615/86513/32043.pdf?sequence=4&isAllowed=y)
 
-![The app listening for a grade](docs/screenshot.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+  <img alt="The app listening for a grade" src="docs/screenshot.png">
+</picture>
 
 ---
 
@@ -37,6 +40,7 @@ The application supports:
 - 🙌 **Hands-free listening** that notices when you finish speaking  
 - 📝 **Student and grade in one breath**, plus voice commands  
 - 🔔 **Short sounds** confirm each step, so you can keep your eyes on the exam paper  
+- 🌙 **Light and dark look**, following Windows or your own choice  
 - ↩️ **Undo stack** for safe editing  
 - 💾 **Auto-Save + Manual Save** options  
 - 📁 **Built-in file browser** (Excel files and speech models)  
@@ -104,6 +108,7 @@ The app looks for the header row and the ID, name and grade columns by their tit
 If a column was not recognised, choose it in **Settings**. Your choice is remembered for that file. You can also set:
 - Which columns are shown in the table
 - The interface language and, separately, the **speech language** (Greek by default)
+- The appearance: light, dark, or automatic, which follows Windows
 - Hands-free listening, sounds and automatic saving
 - The speech model
 

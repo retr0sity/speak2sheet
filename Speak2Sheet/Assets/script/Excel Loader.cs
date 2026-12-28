@@ -32,7 +32,6 @@ public class ExcelLoader : MonoBehaviour
     [SerializeField] private GameObject emptyState;
     [SerializeField] private TMP_Text fileNameText;
     [SerializeField] private TMP_Text summaryText;
-    [SerializeField] private UISkin fileBrowserSkin;
 
     [Header("Display Settings")]
     [Tooltip("Which column indices to show in the grid")]  
@@ -103,7 +102,6 @@ public class ExcelLoader : MonoBehaviour
         Application.wantsToQuit += OnWantsToQuit;
         table.Edited += OnEdited;
         LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
-        FileBrowser.Skin = fileBrowserSkin;
         saveButton.interactable = false;
         fileNameText.text = summaryText.text = "";
         saveButton.onClick.AddListener(OnSaveButtonClicked);

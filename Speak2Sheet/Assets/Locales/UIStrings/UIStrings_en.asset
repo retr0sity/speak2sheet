@@ -162,6 +162,22 @@ MonoBehaviour:
     m_Localized: Cancel
     m_Metadata:
       m_Items: []
+  - m_Id: 203298984221503488
+    m_Localized: Appearance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203298984250863616
+    m_Localized: Automatic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203298984255057920
+    m_Localized: Light
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203298984255057921
+    m_Localized: Dark
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
