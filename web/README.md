@@ -1,5 +1,7 @@
 # Speak2Sheet as a website
 
+**https://retr0sity.github.io/speak2sheet/**
+
 The same grading by voice, in a browser and without an installation. The gradebook and the voice never leave the computer: there is no server that receives them, only files that the browser downloads.
 
 ## How it works
@@ -36,18 +38,18 @@ npm start
 
 Then open http://localhost:8080. The finished site is in `web/dist`.
 
-## Put it online
+## Where it is online
 
 `dist` is an ordinary folder of files, so any web host will do. It needs HTTPS, because browsers only allow the microphone there.
 
-**GitHub Pages** (free, and already prepared in `.github/workflows/website.yml`):
+**GitHub Pages** hosts it for free. Every push to `web-version` that passes the tests updates the site (`.github/workflows/website.yml`). To stop that, delete the repository variable `PUBLISH_WEBSITE`; to take the site down, use *Settings → Pages → Unpublish*.
+
+To set up the same in a copy of this repository:
 
 1. *Settings → Pages → Source*: choose **GitHub Actions**.
 2. *Settings → Environments → github-pages → Deployment branches*: add `web-version`.
 3. *Settings → Secrets and variables → Actions → Variables*: add `PUBLISH_WEBSITE` with the value `yes`.
 4. *Actions → Website*: run the latest one again.
-
-From then on every push to `web-version` updates https://retr0sity.github.io/speak2sheet/. Without the variable, the site is only built and never published.
 
 **Elsewhere:** upload the contents of `dist`. A single file is 29 MB, which some free hosts do not accept. A host that lets you set headers can send `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`; otherwise `service-worker.js` adds them.
 

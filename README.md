@@ -12,7 +12,7 @@ This project was developed as part of my **Bachelor Thesis** in the Digital Syst
 </picture>
 
 
-> 🌐 **This branch also contains the website version**, which runs in the browser without an installation. See [web/README.md](web/README.md).
+> 🌐 **Try it in the browser: https://retr0sity.github.io/speak2sheet/** – no installation. This branch contains that website, see [web/README.md](web/README.md).
 
 ---
 
