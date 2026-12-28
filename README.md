@@ -11,6 +11,8 @@ This project was developed as part of my **Bachelor Thesis** in the Digital Syst
   <img alt="The app listening for a grade" src="docs/screenshot.png">
 </picture>
 
+> 🌐 **Try it in the browser: https://retr0sity.github.io/speak2sheet/** – no installation. The website is on the [`web-version`](https://github.com/retr0sity/speak2sheet/tree/web-version/web) branch.
+
 ---
 
 ## 📌 Overview
