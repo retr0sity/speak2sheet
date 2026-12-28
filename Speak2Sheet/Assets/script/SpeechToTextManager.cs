@@ -267,7 +267,7 @@ public class SpeechToTextManager : MonoBehaviour
         }
 
         string wavPath = Path.Combine(Application.persistentDataPath, "recording.wav");
-        statusText.text = "saving";
+        statusText.text = L("saving");
         Task.Run(() => WriteWavFile(wavPath, mono, 1, sampleRate))
             .ContinueWith(_ => _ = TranscribeAsync(wavPath), TaskScheduler.FromCurrentSynchronizationContext());
     }
@@ -329,13 +329,13 @@ public class SpeechToTextManager : MonoBehaviour
             if (m.Success) lines.Add(m.Groups[1].Value.Trim());
         }
         string clean = string.Join(" ", lines);
-        statusText.text = "done";
+        statusText.text = L("done");
         Debug.Log($"[Whisper] {clean}");
         ProcessTranscript(clean);
     }
     catch (OperationCanceledException)
     {
-        statusText.text = "cancel";
+        statusText.text = L("cancel");
         currentStatusKey = "Idle";
     }
     catch (Exception e)
@@ -381,10 +381,11 @@ public class SpeechToTextManager : MonoBehaviour
                 StandardErrorEncoding = Encoding.UTF8
             };
             var sb = new StringBuilder();
+            string lastError = "";
             using (var proc = new Process { StartInfo = psi, EnableRaisingEvents = true })
             {
                 proc.OutputDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) lock (sb) sb.AppendLine(e.Data); };
-                proc.ErrorDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) lock (sb) sb.AppendLine(e.Data); };
+                proc.ErrorDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) lastError = e.Data; };
                 proc.Start();
                 proc.BeginOutputReadLine();
                 proc.BeginErrorReadLine();
@@ -396,6 +397,9 @@ public class SpeechToTextManager : MonoBehaviour
                         token.ThrowIfCancellationRequested();
                     }
                 }
+                proc.WaitForExit(); // also waits for the redirected output to be fully read
+                if (proc.ExitCode != 0)
+                    throw new InvalidOperationException(lastError);
                 return sb.ToString();
             }
         }, token);
@@ -404,6 +408,14 @@ public class SpeechToTextManager : MonoBehaviour
     private void ProcessTranscript(string transcript)
     {
         currentStatusKey = "Idle";
+
+        transcript = TextNormalizer.RemoveAnnotations(transcript);
+        if (!transcript.Any(char.IsLetterOrDigit))
+        {
+            ShowError("no_audio");
+            return;
+        }
+
         if (currentMode == Mode.SelectingEntry)
             HandleSelectionTranscript(transcript);
         else
