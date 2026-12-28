@@ -14,6 +14,7 @@ using Debug = UnityEngine.Debug;
 using System.Linq;
 using System.Globalization;
 using SimpleFileBrowser;
+using Speak2Sheet;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 
@@ -591,16 +592,14 @@ public class SpeechToTextManager : MonoBehaviour
 
     private void HandleGradeTranscript(string transcript)
     {
-        var grade = ExtractGradeOnly(transcript);
-        Debug.Log($"[Debug] extracted grade: '{grade}'");
-
-        if (string.IsNullOrEmpty(grade))
+        if (!SpokenNumbers.TryParseGrade(transcript, out decimal value))
         {
-            statusText.text = "tryagain";
+            statusText.text = L("tryagain");
             // stay in RecordingGrade so the next Record click will try again
             return;
         }
 
+        string grade = value.ToString("0.##", CultureInfo.InvariantCulture);
         excelLoader.UpdateCell(selectedRowIndex, excelLoader.GradeColumnIndex, grade);
         // un‐highlight & re‐enable all entries
         foreach (Transform child in resultsContent)
@@ -622,115 +621,6 @@ public class SpeechToTextManager : MonoBehaviour
         foreach (Transform child in resultsContent)
             Destroy(child.gameObject);
     }
-
-
-    /// <summary>
-    /// Cleans & returns the first numeric token (integer or decimal) from the transcript,
-    /// or null if none found.
-    /// </summary>
-    private string ExtractGradeOnly(string transcript)
-{
-    // 0) first look for an explicit digit‐dot‐digit or digit‐comma‐digit sequence:
-    //    e.g. “3.2”, “3,2”, “3 , 2”
-    var m0 = Regex.Match(transcript, @"\b(\d+)[\.,]\s*(\d+)\b");
-    if (m0.Success)
-        return $"{m0.Groups[1].Value}.{m0.Groups[2].Value}";
-
-    // 0.1) then look for two number‐words separated by comma/period:
-    //     e.g. “τέσσερα, τρία” or “τρία. δύο”
-    var mw = Regex.Match(transcript, @"\b([^\d\W]+)[\.,]\s*([^\d\W]+)\b");
-    if (mw.Success)
-    {
-        var w1 = NormalizeToken(mw.Groups[1].Value);
-        var w2 = NormalizeToken(mw.Groups[2].Value);
-        if (NumberMap.TryGetValue(w1, out var ip) && NumberMap.TryGetValue(w2, out var dp))
-            return $"{ip}.{dp}";
-    }
-
-    // 1) strip accents
-    transcript = transcript
-      .Normalize(NormalizationForm.FormD)
-      .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-      .Aggregate("", (s, c) => s + c);
-
-    // …and then your remaining steps (punctuation removal, ΚΟΜΜΑ splitting, fallback, etc.)…
-
-
-
-    // 2) remove unwanted punctuation
-    transcript = Regex.Replace(transcript, @"[^\p{L}\p{N}\.\s]+", " ");
-
-    // 3) uppercase
-    transcript = transcript.ToUpperInvariant();
-
-    // 3.5) isolate ΚΟΜΜΑ/ΚΟΜΑ when glued to words
-    transcript = Regex.Replace(transcript,
-        @"(?<=\p{L})(ΚΟΜΜΑ|ΚΟΜΑ)(?=\p{L})",
-        " $1 ");
-
-    // 4) split on whitespace
-    var rough = transcript
-        .Split(new[]{' ','\t','\n','\r'}, StringSplitOptions.RemoveEmptyEntries);
-
-    // 5) break apart any remaining glued ΚΟΜΜΑ+word tokens
-    var tokens = new List<string>();
-    foreach (var t in rough)
-    {
-        var m = Regex.Match(t, @"^(ΚΟΜΜΑ|ΚΟΜΑ)(.+)$");
-        if (m.Success)
-        {
-            tokens.Add(m.Groups[1].Value);
-            tokens.Add(m.Groups[2].Value);
-        }
-        else tokens.Add(t);
-    }
-
-    // 6) split on non‐letter/digit/dot to get rawTokens
-    var rawTokens = tokens
-        .SelectMany(t => Regex.Split(t, @"[^\p{L}\p{N}\.]+"))
-        .Where(t => t.Length > 0)
-        .ToList();
-
-    // 7) look for number • ΚΟΜΜΑ • number
-    for (int i = 0; i < rawTokens.Count - 2; i++)
-    {
-        var w1 = NormalizeToken(rawTokens[i]);
-        var w2 = NormalizeToken(rawTokens[i + 1]);
-        var w3 = NormalizeToken(rawTokens[i + 2]);
-
-        if ((w2 == "ΚΟΜΜΑ" || w2 == "ΚΟΜΑ")
-            && NumberMap.TryGetValue(w1, out var intPart)
-            && NumberMap.TryGetValue(w3, out var decPart))
-        {
-            return $"{intPart}.{decPart}";
-        }
-    }
-
-    // 8) fallback single‐token
-    foreach (var raw in rawTokens)
-    {
-        var tok = NormalizeToken(raw);
-        if (NumberMap.TryGetValue(tok, out var val))
-            return val;
-        if (Regex.IsMatch(tok, @"^\d+(\.\d+)?$"))
-            return tok;
-    }
-
-    return null;
-}
-
-
-
-/// <summary>
-/// Strip non-alphanumeric from ends, e.g. "'3." -> "3"
-/// </summary>
-private string NormalizeToken(string t)
-{
-    return Regex.Replace(t, @"^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$", "");
-}
-
-
-
 
 
     private void ShowError(string key, string arg = null)
