@@ -3,17 +3,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System;
-using System.IO;
-using System.Data;
 using SimpleFileBrowser;
-using ExcelDataReader;
-using NPOI.SS.UserModel;
-using NPOI.HSSF.UserModel;
-using NPOI.XSSF.UserModel;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Globalization;
 using Speak2Sheet;
 
 
@@ -37,17 +29,6 @@ public class ExcelLoader : MonoBehaviour
     public int NameColumnIndex => nameColumnIndex;
 
 
-    // A single cell change
-    private struct Change
-    {
-        public int RowIndex;
-        public int ColIndex;
-        public string OldValue;
-    }
-
-    // Stack to hold your history
-    private Stack<Change> undoStack = new Stack<Change>();
-
     [Header("UI References")]
     [SerializeField] private Button openExcelButton;
     [SerializeField] private RectTransform gridContent;
@@ -70,12 +51,9 @@ public class ExcelLoader : MonoBehaviour
     [SerializeField] private Button undoButton;   // assign in the Inspector
 
 
-    private string currentFilePath;
-    private IWorkbook workbook;
-    private ISheet sheet;
-    private DataTable currentTable;
+    private Gradebook gradebook;
 
-    public bool IsLoaded => sheet != null && currentTable != null;
+    public bool IsLoaded => gradebook != null;
 
     // Expose for other scripts or UI
     public List<int> DesiredColumns => desiredColumns;
@@ -88,7 +66,6 @@ public class ExcelLoader : MonoBehaviour
 
     private void Awake()
     {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         FileBrowser.SetFilters(true, new FileBrowser.Filter("Excel Files", ".xls", ".xlsx"));
         FileBrowser.SetDefaultFilter(".xlsx");
         openExcelButton.onClick.AddListener(ShowFileDialog);
@@ -103,31 +80,17 @@ public class ExcelLoader : MonoBehaviour
 
     private void UndoLastChange()
     {
-        if (undoStack.Count == 0)
-        {
-            Debug.Log("Nothing to undo.");
-            return;
-        }
+        if (gradebook == null || !gradebook.Undo()) return;
 
-        var change = undoStack.Pop();
-        // revert the sheet
-        var row = sheet.GetRow(change.RowIndex) ?? sheet.CreateRow(change.RowIndex);
-        var cell = row.GetCell(change.ColIndex) ?? row.CreateCell(change.ColIndex);
-        cell.SetCellValue(change.OldValue);
+        RefreshDisplay();
+        UpdateUndoButton();
+        autoSaveController.TriggerAutoSave();
+    }
 
-        // revert the DataTable
-        if (currentTable != null
-            && change.RowIndex < currentTable.Rows.Count
-            && change.ColIndex < currentTable.Columns.Count)
-        {
-            currentTable.Rows[change.RowIndex][change.ColIndex] = change.OldValue;
-        }
-
-        PopulateGrid(currentTable);
-        Debug.Log($"Undid change at row {change.RowIndex + 1}, col {change.ColIndex + 1}: restored '{change.OldValue}'");
-
-        // disable if we're out of history
-        undoButton.interactable = (undoStack.Count > 0);
+    private void UpdateUndoButton()
+    {
+        if (undoButton != null)
+            undoButton.interactable = gradebook != null && gradebook.CanUndo;
     }
 
     private void ShowFileDialog()
@@ -151,7 +114,7 @@ public class ExcelLoader : MonoBehaviour
 
     private void OnSaveButtonClicked()
     {
-        if (string.IsNullOrEmpty(currentFilePath) || workbook == null)
+        if (gradebook == null)
         {
             Debug.LogError("No file loaded to save!");
             return;
@@ -159,10 +122,7 @@ public class ExcelLoader : MonoBehaviour
 
         try
         {
-            using (var fs = new FileStream(currentFilePath, FileMode.Create, FileAccess.Write))
-            {
-                workbook.Write(fs);
-            }
+            gradebook.Save();
             Debug.Log("Excel file saved to disk.");
         }
         catch (Exception ex)
@@ -182,30 +142,9 @@ public class ExcelLoader : MonoBehaviour
     {
         try
         {
-            currentFilePath = filePath;
-            using (var stream = File.Open(filePath, FileMode.Open, FileAccess.Read))
-            using (var reader = ExcelReaderFactory.CreateReader(stream))
-            {
-                var config = new ExcelDataSetConfiguration
-                {
-                    UseColumnDataType = false,
-                    ConfigureDataTable = _ => new ExcelDataTableConfiguration { UseHeaderRow = false }
-                };
-                var dataSet = reader.AsDataSet(config);
-                if (dataSet.Tables.Count > 0)
-                    currentTable = dataSet.Tables[0];
-                else
-                {
-                    Debug.LogWarning("No worksheets found in Excel file.");
-                    return;
-                }
-            }
-
-            using (var fs = File.Open(filePath, FileMode.Open, FileAccess.Read))
-                workbook = WorkbookFactory.Create(fs);
-            sheet = workbook.GetSheetAt(0);
-
-            PopulateGrid(currentTable);
+            gradebook = Gradebook.Load(filePath);
+            PopulateGrid();
+            UpdateUndoButton();
         }
         catch (Exception ex)
         {
@@ -219,11 +158,11 @@ public class ExcelLoader : MonoBehaviour
     public void RefreshDisplay()
     {
          Debug.Log($"[ExcelLoader] RefreshDisplay() called; DesiredColumns now = [{string.Join(",", desiredColumns)}]");
-        if (currentTable != null)
-            PopulateGrid(currentTable);
+        if (gradebook != null)
+            PopulateGrid();
     }
 
-    private void PopulateGrid(DataTable table)
+    private void PopulateGrid()
 {
     // 1) clear out old
     foreach (Transform child in gridContent) Destroy(child.gameObject);
@@ -234,7 +173,6 @@ public class ExcelLoader : MonoBehaviour
     grid.constraintCount = desiredColumns.Count + 1;
 
     int dataRowStart = startRowIndex;
-    int dataRowCount = table.Rows.Count - dataRowStart;
 
     // --- HEADER ROW (y = –1) ---
 
@@ -246,7 +184,7 @@ public class ExcelLoader : MonoBehaviour
     // 3b) column letters (or placeholders)
     foreach (int c in desiredColumns)
     {
-        if (c >= 0 && c < table.Columns.Count)
+        if (c >= 0 && c < gradebook.ColumnCount)
         {
             // real header
             string letter = ColumnIndexToLetter(c);
@@ -263,7 +201,7 @@ public class ExcelLoader : MonoBehaviour
     }
 
     // --- DATA ROWS ---
-    for (int r = dataRowStart; r < table.Rows.Count; r++)
+    for (int r = dataRowStart; r < gradebook.RowCount; r++)
     {
         // 4a) row‐header (always exists)
         int displayNumber = (r - dataRowStart) + 1;
@@ -273,11 +211,11 @@ public class ExcelLoader : MonoBehaviour
         // 4b) data columns or placeholders
         foreach (int c in desiredColumns)
         {
-            if (c >= 0 && c < table.Columns.Count)
+            if (c >= 0 && c < gradebook.ColumnCount)
             {
                 var cellGO = Instantiate(editableCellPrefab, gridContent);
                 var ctrl   = cellGO.GetComponent<CellController>();
-                ctrl.Initialize(r, c, table.Rows[r][c]?.ToString());
+                ctrl.Initialize(r, c, gradebook.GetText(r, c));
             }
             else
             {
@@ -310,69 +248,20 @@ private string ColumnIndexToLetter(int columnIndex)
         => StudentMatcher.FindById(GetColumn(idColumnIndex), query).Select(i => i + startRowIndex).ToList();
 
     private List<string> GetColumn(int columnIndex)
-    {
-        var values = new List<string>();
-        for (int r = startRowIndex; currentTable != null && r < currentTable.Rows.Count; r++)
-            values.Add(GetCellValue(r, columnIndex));
-        return values;
-    }
-
-    /// <summary>
-    /// Retrieves the grade value for a given table row, using the configured grade column.
-    /// </summary>
-    public string GetGradeForRow(int rowIndex)
-    {
-        if (currentTable == null || rowIndex < startRowIndex || rowIndex >= currentTable.Rows.Count)
-            return string.Empty;
-        return currentTable.Rows[rowIndex][gradeColumnIndex]?.ToString() ?? string.Empty;
-    }
+        => gradebook?.GetColumn(columnIndex, startRowIndex) ?? new List<string>();
 
     public void UpdateCell(int rowIndex, int colIndex, string newValue)
     {
-        if (sheet == null || workbook == null || string.IsNullOrEmpty(currentFilePath))
+        if (gradebook == null)
         {
             Debug.LogError("No workbook loaded. Cannot update cell.");
             return;
         }
 
-        // --- capture old value ---
-        var row = sheet.GetRow(rowIndex) ?? sheet.CreateRow(rowIndex);
-        var cell = row.GetCell(colIndex) ?? row.CreateCell(colIndex);
-        string oldValue = cell.ToString();
-        undoStack.Push(new Change
-        {
-            RowIndex = rowIndex,
-            ColIndex = colIndex,
-            OldValue = oldValue
-        });
-
-        // --- now apply the new one ---
-        if (double.TryParse(newValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var d))
-        {
-            cell.SetCellValue(d);      // writes as a numeric cell
-            
-
-        }
-        else
-        {
-            cell.SetCellValue(newValue); // fallback to text
-        }
-
-
-        // also update your in-memory DataTable
-        if (currentTable != null
-            && rowIndex < currentTable.Rows.Count
-            && colIndex < currentTable.Columns.Count)
-        {
-            currentTable.Rows[rowIndex][colIndex] = newValue;
-        }
-
-        PopulateGrid(currentTable);
-        Debug.Log($"Cell updated in-memory at row {rowIndex + 1}, col {colIndex + 1} => {newValue}");
-        autoSaveController.TriggerAutoSave(); // call your auto-save logic
-                                              // enable Undo button now that we have history
-        if (undoButton != null)
-            undoButton.interactable = true;
+        gradebook.Edit(rowIndex, colIndex, newValue);
+        RefreshDisplay();
+        UpdateUndoButton();
+        autoSaveController.TriggerAutoSave();
     }
 
 
@@ -385,15 +274,7 @@ private string ColumnIndexToLetter(int columnIndex)
     /// Helper to read any cell's current string.
     /// </summary>
     public string GetCellValue(int rowIndex, int colIndex)
-    {
-        if (currentTable == null
-         || rowIndex < 1
-         || rowIndex >= currentTable.Rows.Count
-         || colIndex < 0
-         || colIndex >= currentTable.Columns.Count)
-            return "";
-        return currentTable.Rows[rowIndex][colIndex]?.ToString() ?? "";
-    }
+        => gradebook?.GetText(rowIndex, colIndex) ?? "";
 
 
 }
