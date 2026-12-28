@@ -42,7 +42,7 @@ The application supports:
 
 | Component | Technology |
 |----------|------------|
-| Engine | Unity 6000.0.48f1 LTS |
+| Engine | Unity 6000.4.2f1 |
 | Speech Recognition | Whisper.cpp |
 | Excel Reading | ExcelDataReader |
 | Excel Writing | NPOI |
