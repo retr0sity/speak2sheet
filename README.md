@@ -1,98 +1,64 @@
-# Speech2Sheet – Voice-Based Grading Interface
+# Speak2Sheet: Voice-Based Grading Interface
 
-A cross-platform (Windows/Linux) application that enables **voice-controlled grading** using **offline speech recognition** and **direct Excel file manipulation**.  
-This project was developed as part of my **Bachelor Thesis** in the Digital Systems Department, University of Thessaly.
+Speak2Sheet is an application for Windows and Linux that lets educators enter grades into Excel files by voice, in Greek or English. Speech is recognised on the computer itself, without an internet connection.
 
-📄 **Official Thesis PDF:**  
-[https://ir.lib.uth.gr/xmlui/bitstream/handle/11615/86513/32043.pdf?sequence=4](http://ir.lib.uth.gr/xmlui/bitstream/handle/11615/86513/32043.pdf?sequence=4&isAllowed=y)
+It was developed as a bachelor thesis at the Department of Digital Systems, University of Thessaly, where it is called *Speech2Sheet*: [Φωνητική Διεπαφή Καταχώρισης Βαθμολογιών (Voice-Based Grading Interface)](http://hdl.handle.net/11615/86513), 2025.
+
+**[Download for Windows or Linux](https://github.com/retr0sity/speak2sheet/releases/latest)** | **[Use it in the browser](https://retr0sity.github.io/speak2sheet/)**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
   <img alt="The app listening for a grade" src="docs/screenshot.png">
 </picture>
 
-> 🌐 **Try it in the browser: https://retr0sity.github.io/speak2sheet/** – no installation. The website is on the [`web-version`](https://github.com/retr0sity/speak2sheet/tree/web-version/web) branch.
+## Overview
 
----
+Transferring grades from exam papers to a spreadsheet is slow and prone to errors. With Speak2Sheet, the educator says a student's name and grade while looking at the paper, and the application finds the student and fills in the cell.
 
-## 📌 Overview
+- **Hands-free grading.** The application notices when the speaker has finished, and understands a student and a grade in one sentence as well as commands such as "next" and "undo".
+- **Offline speech recognition** in Greek and English, on an ordinary processor.
+- **Tolerant student search** by spelling and by sound, so that small recognition errors do not matter.
+- **Automatic detection** of the header row and of the ID, name and grade columns.
+- **Safe editing.** Every change can be undone, the original file is kept as a backup, and changes made by another program are never overwritten without notice.
+- **Audible confirmation** of every step, so that the eyes can stay on the paper.
+- **Interface** in Greek and English, with a light and a dark appearance.
 
-**Speech2Sheet** allows educators to record grades using only their voice—without internet access—while automatically updating Excel spreadsheets.  
-The system aims to reduce grading time, minimize human errors, and provide an accessible workflow for educators managing large student datasets.
+A version that runs in the browser is developed on the [`web-version`](https://github.com/retr0sity/speak2sheet/tree/web-version/web) branch.
 
-The application supports:
-
-- Hands-free grading: speak, and the app does the rest
-- Offline speech recognition (Greek & English)
-- Real-time Excel editing inside Unity
-- Automatic saving & undo history
-- Student matching using approximate string matching (Levenshtein)
-- A clean interface that tells you what to say next
-- Cross-platform builds (Windows & Linux)
-
----
-
-## ✨ Features
-
-- 🎤 **Offline Speech-to-Text** with Cohere Transcribe 2.0 Nano, running on the processor  
-- 🇬🇷🇬🇧 **Bilingual Input & Interface** (Greek + English)  
-- 📊 **Live gradebook table** that stays fast with long lists  
-- 🔎 **Approximate student search** by spelling and sound  
-- 🧭 **Automatic detection** of the header row and columns  
-- 🙌 **Hands-free listening** that notices when you finish speaking  
-- 📝 **Student and grade in one breath**, plus voice commands  
-- 🔔 **Short sounds** confirm each step, so you can keep your eyes on the exam paper  
-- 🌙 **Light and dark look**, following Windows or your own choice  
-- ↩️ **Undo stack** for safe editing  
-- 💾 **Auto-Save + Manual Save** options  
-- 📁 **Built-in file browser** (Excel files and speech models)  
-- ⬆️ **Tells you about new versions**, and installs them by itself on Windows  
-- 🖥️ **Works on Windows & Linux**  
-
----
-
-## 🛠️ Technologies Used
+## Technologies
 
 | Component | Technology |
 |----------|------------|
-| Engine | Unity 6000.4.2f1 |
-| Speech Recognition | [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) 0.6.0 |
-| Speech Model | [Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) (Q4_K_M) |
-| Excel Reading | ExcelDataReader |
-| Excel Writing | NPOI |
-| UI Framework | uGUI, TextMeshPro |
-| File Dialog | Simple File Browser |
-| String Matching | Levenshtein Distance |
-| Language Support | Unity Localization |
-| Programming Language | C# |
+| Engine | Unity 6000.4.2f1, C# |
+| Speech recognition | [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) 0.6.0 |
+| Speech model | [Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) (Q4_K_M) |
+| Reading and writing spreadsheets | ExcelDataReader, NPOI |
+| Interface | uGUI, TextMeshPro, Unity Localization, Simple File Browser |
 
----
+## Choice of Speech Model
 
-## 📦 Installation
+The thesis compared Google Cloud Speech-to-Text, OpenAI Whisper and Kaldi (section 2.2) and chose Whisper, through whisper.cpp (section 3.1.2). It is accurate without training a model of one's own, works offline, and is portable C/C++ code that can be built into a Unity application. Versions up to 1.1 used it, as the thesis describes.
 
-### 1. Download the Latest Release
+Since version 1.2 the application uses Cohere Transcribe 2.0 Nano, which was published in December 2026, after the thesis. The requirements have not changed, and the new model meets them as well: it works offline, supports Greek and English, needs no training, runs on an ordinary processor through a C/C++ library, and has an open licence (Apache 2.0). The reason for the change is its accuracy in Greek:
 
-Download the current executable build from the GitHub Releases page:
+| Word error rate in Greek (lower is better) | Whisper | Cohere Transcribe 2.0 Nano |
+|---|---|---|
+| Measured for this project, as used in the application | 38.0% (`small`, q8_0) | 8.9% (Q4_K_M) |
+| Published by [Cohere](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) on FLEURS | 11.1% (`large-v3`), 9.5% (`large-v3-turbo`) | 7.4% |
 
-👉 **[Download Latest Release](https://github.com/retr0sity/speak2sheet/releases/latest)**
+The first row comes from 40 recordings (889 words) of Greek speakers in the public [FLEURS](https://huggingface.co/datasets/google/fleurs) dataset, ignoring capital letters and punctuation. It is a small sample of read sentences, not of grading sessions. Whisper `small` was the model included with the application; the larger Whisper models are more accurate, but need several times the memory and computing time, and were not measured here. The second row was measured by the developer of the new model and not independently.
 
-### 2. Extract the Folder
+In addition, the model now stays loaded while the application runs. Before, a separate program was started for every recording.
 
-Unzip the downloaded `.zip` file.
+## Installation
 
-### 3. Run the Application
+1. Download the archive for your system from the [latest release](https://github.com/retr0sity/speak2sheet/releases/latest) and extract it.
+2. On Windows, run `Speak2Sheet.exe`. On Linux:
 
-**Windows:**  
-Run `Speak2Sheet.exe`
-
-**Linux:**  
-```bash
-chmod +x Speak2Sheet.x86_64
-./Speak2Sheet.x86_64
-```
-
-No installation required.  
-No internet connection required.
+   ```bash
+   chmod +x Speak2Sheet.x86_64
+   ./Speak2Sheet.x86_64
+   ```
 
 ### Updates
 
@@ -100,17 +66,13 @@ When a new version is out, an **Update** button appears at the top. On Windows i
 
 For this the app asks GitHub for the latest release when it starts. That is its only connection to the internet, and it sends nothing about you or your gradebooks. You can turn it off in the settings.
 
----
+## Usage
 
-## 🚀 Usage Guide
-
-### 1. Open Excel File
+### 1. Open a Gradebook
 
 Press **Open** and choose an `.xls` or `.xlsx` file. The first sheet is used.
 
 The app looks for the header row and the ID, name and grade columns by their titles, in Greek or English (e.g. "ΑΓΜ", "Ονοματεπώνυμο", "Βαθμολογία", "Student ID", "Name", "Grade"). The green panel shows which columns it uses, and the grade column is tinted.
-
----
 
 ### 2. Check the Settings
 
@@ -123,14 +85,12 @@ If a column was not recognised, choose it in **Settings**. Your choice is rememb
 
 Settings are kept between runs.
 
----
-
 ### 3. Grade by Voice
 
 The app starts listening when a gradebook is open. It notices by itself when you finish speaking, so there is nothing to press.
 
 1. Say a student's name or ID, e.g. "Sophia Miller" or "3121114". If several students fit, say the number shown next to the right one, or click it
-2. Say the grade, from 0 to 10, e.g. "seven point five" or "επτά κόμμα πέντε" → 7.5
+2. Say the grade, from 0 to 10, e.g. "seven point five" or "επτά κόμμα πέντε" for 7.5
 
 Or say both at once: "Miller seven".
 
@@ -146,102 +106,61 @@ A click on the **microphone** or the **Space** bar also pauses and continues. Sh
 
 If you prefer to press a button before and after speaking, switch off **Listen hands-free** in **Settings**. You can also double-click a cell and type. The **Undo** button reverts the last change.
 
----
-
 ### 4. Save
 
 - The file is saved after every change. If you switch that off in **Settings**, use **Save**; the app reminds you before unsaved grades would be lost
 - The first save keeps a copy of the original next to it, named `<file>.backup.xlsx` (or `.xls`)
 - Close the file in Excel first, because Excel locks it
 
----
-
 ### Older Computers
 
 No graphics card is needed, and the app uses about 400 MB of memory for the speech model. Any processor with AVX is fast enough, which includes most Intel Core and AMD processors since 2011. Without AVX, as in many Pentium and Celeron models, the app still works, but recognition takes several seconds.
-
----
 
 ### Using Another Speech Model (optional)
 
 The release includes `cohere-transcribe-2.0-nano-Q4_K_M.gguf` (335 MB). Other models in the `.gguf` format of transcribe.cpp can be chosen in **Settings**, if they support Greek and English. Whisper `.bin` files from earlier versions no longer work.
 
----
-
-## 🧪 Building from Source
+## Building from Source
 
 1. Open the `Speak2Sheet` folder with Unity 6000.4.2f1
 2. The speech model is too large for the repository. Download `cohere-transcribe-2.0-nano-Q4_K_M.gguf` from [Hugging Face](https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf) into `Speak2Sheet/Assets/StreamingAssets/models`
-3. Run the tests from **Window → General → Test Runner → EditMode**
+3. Run the tests from **Window > General > Test Runner > EditMode**
 
----
+## System Architecture
 
-## 🧠 System Architecture
+### Modules
 
-The application is built with a modular design.
+- **Core** (`Assets/script/Core`): The logic without Unity: reading and writing workbooks, undo, header detection, spoken numbers, student matching, cutting the microphone signal into utterances (`SpeechSegmenter`) and following the conversation (`GradingDialogue`). Covered by automated tests. `SpeechEngine` runs the speech model.
+- **ExcelLoader**: Opens and saves the workbook and connects it to the interface.
+- **SpeechToTextManager**: Listens to the microphone, runs the speech model and carries out what was said.
+- **UI** (`Assets/script/UI`): The parts of the interface: the table (`GradeTable`), the green panel (`VoicePanel`), settings, colours and the file picker.
+- **ColumnSettingsUIManager**: Manages dropdowns/toggles for choosing ID/Name/Grade columns.
+- **AutoSaveController**: Triggers automatic saving after grid modifications.
+- **LanguageToggle**: Switches between English and Greek through Unity Localization.
 
-### Core Modules
+### Algorithms
 
-- **Core** (`Assets/script/Core`)  
-  The logic without Unity: reading and writing workbooks, undo, header detection, spoken numbers, student matching, cutting the microphone signal into utterances (`SpeechSegmenter`) and following the conversation (`GradingDialogue`). Covered by automated tests. `SpeechEngine` runs the speech model.
+- Regex parsing
+- Word-to-number mapping (Greek & English)
+- Levenshtein distance for approximate name/ID matching
+- Phonetic matching, so Greek names are also found from Latin spellings
+- Dynamic thresholding for fuzzy search
+- Row recycling, so only the visible rows of the table exist
 
-- **ExcelLoader**  
-  Opens and saves the workbook and connects it to the interface.
+## Thesis
 
-- **SpeechToTextManager**  
-  Listens to the microphone, runs the speech model and carries out what was said.
+I. Karkalas, "Φωνητική Διεπαφή Καταχώρισης Βαθμολογιών" [Voice-Based Grading Interface], bachelor thesis, Department of Digital Systems, School of Technology, University of Thessaly, Larissa, Greece, 2025. Available: http://hdl.handle.net/11615/86513 ([PDF](http://ir.lib.uth.gr/xmlui/bitstream/handle/11615/86513/32043.pdf?sequence=4&isAllowed=y), in Greek)
 
-- **UI** (`Assets/script/UI`)  
-  The parts of the interface: the table (`GradeTable`), the green panel (`VoicePanel`), settings, colours and the file picker.
+Supervisor: Fotios Kokkoras, Assistant Professor
 
-- **ColumnSettingsUIManager**  
-  Manages dropdowns/toggles for choosing ID/Name/Grade columns.
-
-- **AutoSaveController**  
-  Triggers automatic saving after grid modifications.
-
-- **LanguageToggle**  
-  Switches between English and Greek through Unity Localization.
-
-### Algorithms Used
-
-- Regex parsing  
-- Word-to-number mapping (Greek & English)  
-- Levenshtein distance for approximate name/ID matching  
-- Phonetic matching, so Greek names are also found from Latin spellings  
-- Dynamic thresholding for fuzzy search  
-- Row recycling, so only the visible rows of the table exist  
-
----
-
-## 📚 Thesis Reference
-
-This repository is based on the bachelor thesis:
-
-**“Φωνητική Διεπαφή Καταχώρισης Βαθμολογιών – Voice-Based Grading Interface”**  
-University of Thessaly, 2025  
-
-📄 PDF Link:  
-https://ir.lib.uth.gr/xmlui/bitstream/handle/11615/86513/32043.pdf?sequence=4
-
----
-
-## 🤝 Acknowledgements
-
-- Supervisor: **Fotios Kokkoras**, Assistant Professor  
-- University of Thessaly — Digital Systems Department  
-
----
-
-## 📜 License
+## License
 
 Released under the **MIT License**.
 
 Included third-party work: transcribe.cpp and ggml (MIT), Cohere Transcribe 2.0 Nano (Apache 2.0), the Inter typeface (SIL Open Font License 1.1).
 
----
+## Contact
 
-## 📬 Contact
+Developer: [Ioannis Karkalas](mailto:ioannis.karkalas.cs@gmail.com)
 
-**Developer:** Ioannis Karkalas  
-For questions or suggestions, please open an Issue on GitHub.
+Questions, suggestions and error reports are also welcome as an [issue](https://github.com/retr0sity/speak2sheet/issues).
