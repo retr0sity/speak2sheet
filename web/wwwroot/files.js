@@ -1,11 +1,20 @@
 // Opening and storing gradebooks. Chrome and Edge can write into the file itself; elsewhere a copy is downloaded.
 
+const formats = {
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+  "application/vnd.ms-excel.sheet.macroEnabled.12": [".xlsm"],
+  "application/vnd.ms-excel": [".xls"],
+  "application/vnd.oasis.opendocument.spreadsheet": [".ods", ".fods"],
+  "text/csv": [".csv"],
+  "text/tab-separated-values": [".tsv"],
+};
+
 export const canWriteFiles = "showOpenFilePicker" in window;
 
 /** @returns {name, content, handle}, or nothing when the user changed their mind */
 export async function pickFile(description) {
   if (!canWriteFiles) {
-    const input = Object.assign(document.createElement("input"), { type: "file", accept: ".xls,.xlsx" });
+    const input = Object.assign(document.createElement("input"), { type: "file", accept: Object.values(formats).flat().join() });
     const file = await new Promise((resolve) => {
       input.onchange = () => resolve(input.files[0]);
       input.oncancel = () => resolve();
@@ -14,8 +23,7 @@ export async function pickFile(description) {
     return file && read(file);
   }
   try {
-    const accept = { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"], "application/vnd.ms-excel": [".xls"] };
-    const [handle] = await showOpenFilePicker({ types: [{ description, accept }] });
+    const [handle] = await showOpenFilePicker({ types: [{ description, accept: formats }] });
     return await openHandle(handle);
   } catch (e) {
     if (e.name === "AbortError") return;

@@ -8,7 +8,7 @@ The same grading by voice, in a browser and without an installation. The gradebo
 
 | Part | Where it comes from |
 |---|---|
-| Understanding names, numbers and commands, reading and writing Excel files | The app's own C# code from `Speak2Sheet/Assets/script/Core`, compiled for the browser (.NET WebAssembly) |
+| Understanding names, numbers and commands, reading and writing spreadsheets (Excel, OpenDocument, CSV) | The app's own C# code from `Speak2Sheet/Assets/script/Core`, compiled for the browser (.NET WebAssembly) |
 | Speech recognition | The app's model, Cohere Transcribe 2.0 Nano, in a [version for browsers](https://huggingface.co/rjwittams/cohere-transcribe-2-nano-onnx-q4), run by ONNX Runtime Web on the graphics card (WebGPU) or the processor |
 | The page | Plain HTML, CSS and JavaScript in `wwwroot`; icons, fonts and texts are copied from the app |
 
@@ -20,7 +20,7 @@ The model (about 270 MB, or 293 MB without a suitable graphics card) is download
 
 | | Chrome, Edge (computer) | Firefox, Safari, phones |
 |---|---|---|
-| Saves into the Excel file itself | Yes | No, Save downloads a copy |
+| Saves into the file itself | Yes | No, Save downloads a copy |
 | Speech recognition | Fast with a graphics card | Fast where WebGPU is available, otherwise slower |
 
 Tested in Edge on Windows. The other browsers have not been tried yet.

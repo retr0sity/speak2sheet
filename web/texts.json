@@ -19,7 +19,7 @@
   "close": { "en": "Close", "el": "Κλείσιμο" },
   "about": { "en": "About", "el": "Σχετικά" },
   "about_version": { "en": "Website version {0}", "el": "Έκδοση ιστοσελίδας {0}" },
-  "about_text": { "en": "Enter grades into an Excel file with your voice, in Greek or English.", "el": "Πέρασε βαθμούς σε αρχείο Excel με τη φωνή σου, στα ελληνικά ή στα αγγλικά." },
+  "about_text": { "en": "Enter grades into a spreadsheet with your voice, in Greek or English.", "el": "Πέρασε βαθμούς σε Excel, LibreOffice ή CSV με τη φωνή σου, στα ελληνικά ή στα αγγλικά." },
   "about_privacy": { "en": "Speech is recognised inside your browser. Your voice and your grades are not sent anywhere.", "el": "Η ομιλία αναγνωρίζεται μέσα στον browser σου. Η φωνή και οι βαθμοί σου δεν στέλνονται πουθενά." },
   "about_author": { "en": "Made by Ioannis Karkalas. It began as a bachelor thesis at the Digital Systems Department, University of Thessaly. The code is open, and there is also an app for Windows and Linux.", "el": "Δημιουργός: Ιωάννης Καρκάλας. Ξεκίνησε ως πτυχιακή εργασία στο Τμήμα Ψηφιακών Συστημάτων του Πανεπιστημίου Θεσσαλίας. Ο κώδικας είναι ανοιχτός και υπάρχει και εφαρμογή για Windows και Linux." },
   "about_github": { "en": "View on GitHub", "el": "Δες το στο GitHub" }

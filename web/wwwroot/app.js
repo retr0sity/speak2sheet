@@ -191,6 +191,7 @@ async function open(choose) {
     return fail("load_invalid");
   }
   file = chosen;
+  status.isError = false; // it was about the file before
   toldAboutOtherVersion = originalKept = false;
   utterances.length = 0;
   talk = { student: -1, studentName: "", choosing: false, candidates: [] };
