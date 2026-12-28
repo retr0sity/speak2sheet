@@ -79,6 +79,10 @@ MonoBehaviour:
     m_Key: error
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129537
+    m_Key: invalid_grade
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
