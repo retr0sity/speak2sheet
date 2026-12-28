@@ -103,6 +103,7 @@ public class SpeechToTextManager : MonoBehaviour
 
         excelLoader.Failed += ShowError;
         excelLoader.Loaded += OnGradebookLoaded;
+        excelLoader.Noticed += ShowNotice;
     }
     
     private void Update()
@@ -578,6 +579,8 @@ public class SpeechToTextManager : MonoBehaviour
     }
 
 
+    private void ShowNotice(string key, object[] args) => statusText.text = string.Format(L(key), args);
+
     private void ShowError(string key, string arg = null)
     {
         string message;
@@ -611,6 +614,7 @@ public class SpeechToTextManager : MonoBehaviour
         {
             excelLoader.Failed -= ShowError;
             excelLoader.Loaded -= OnGradebookLoaded;
+            excelLoader.Noticed -= ShowNotice;
         }
         LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         transcribingMessage.StringChanged -= value => statusText.text = value;
