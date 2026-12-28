@@ -53,6 +53,9 @@ public class ExcelLoader : MonoBehaviour
 
     private Gradebook gradebook;
 
+    /// <summary>Raised with a SpeechToTextUI key and its argument when something must be shown to the user.</summary>
+    public event Action<string, string> Failed;
+
     public bool IsLoaded => gradebook != null;
 
     // Expose for other scripts or UI
@@ -258,8 +261,16 @@ private string ColumnIndexToLetter(int columnIndex)
             return;
         }
 
-        gradebook.Edit(rowIndex, colIndex, newValue);
-        RefreshDisplay();
+        var outcome = gradebook.Edit(rowIndex, colIndex, newValue, colIndex == gradeColumnIndex);
+        if (outcome == EditOutcome.Unchanged) return;
+
+        RefreshDisplay(); // also puts the old value back after a rejected edit
+        if (outcome == EditOutcome.Rejected)
+        {
+            Failed?.Invoke("invalid_grade", newValue);
+            return;
+        }
+
         UpdateUndoButton();
         autoSaveController.TriggerAutoSave();
     }

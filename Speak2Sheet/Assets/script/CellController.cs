@@ -33,6 +33,8 @@ public class CellController : MonoBehaviour, IPointerClickHandler
 
     private void BeginEdit()
     {
+        if (rowIndex < 0 || colIndex < 0) return; // row and column headers
+
         displayText.enabled    = false;
         editField.interactable = true;
         editField.ActivateInputField();

@@ -91,6 +91,7 @@ public class SpeechToTextManager : MonoBehaviour
 
         // wire up the user-override button
         selectModelButton.onClick.AddListener(OnSelectModelClicked);
+        excelLoader.Failed += ShowError;
     }
     
     private void Update()
@@ -530,7 +531,7 @@ public class SpeechToTextManager : MonoBehaviour
         }
 
         string grade = value.ToString("0.##", CultureInfo.InvariantCulture);
-        excelLoader.UpdateCell(selectedRowIndex, excelLoader.GradeColumnIndex, grade);
+        int gradedRow = selectedRowIndex;
         // un‐highlight & re‐enable all entries
         foreach (Transform child in resultsContent)
         {
@@ -544,10 +545,8 @@ public class SpeechToTextManager : MonoBehaviour
         selectedRowIndex = -1;
 
         statusText.text = $"{L("wrote")} {grade}";
-        Debug.Log($"[Whisper] Set grade for row {selectedRowIndex} to {grade}");
+        excelLoader.UpdateCell(gradedRow, excelLoader.GradeColumnIndex, grade); // may replace the status with an error
 
-        currentMode = Mode.SelectingEntry;
-        selectedRowIndex = -1;
         foreach (Transform child in resultsContent)
             Destroy(child.gameObject);
     }
@@ -582,6 +581,7 @@ public class SpeechToTextManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (excelLoader != null) excelLoader.Failed -= ShowError;
         LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         transcribingMessage.StringChanged -= value => statusText.text = value;
         selectMessage.StringChanged -= OnSelectStringChanged;
