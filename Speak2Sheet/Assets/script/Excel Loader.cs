@@ -56,6 +56,9 @@ public class ExcelLoader : MonoBehaviour
     /// <summary>Raised with a SpeechToTextUI key and its argument when something must be shown to the user.</summary>
     public event Action<string, string> Failed;
 
+    /// <summary>Raised after another file was opened; row numbers from the previous one are void.</summary>
+    public event Action Loaded;
+
     public bool IsLoaded => gradebook != null;
 
     // Expose for other scripts or UI
@@ -149,10 +152,12 @@ public class ExcelLoader : MonoBehaviour
             gradebook = Gradebook.Load(filePath);
             PopulateGrid();
             UpdateUndoButton();
+            Loaded?.Invoke();
         }
         catch (Exception ex)
         {
             Debug.LogError($"Failed to load Excel file: {ex.Message}");
+            Failed?.Invoke("load_failed", ex.Message);
         }
     }
 
