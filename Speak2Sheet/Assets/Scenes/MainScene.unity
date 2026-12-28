@@ -6574,7 +6574,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Open Excel file
+  m_text: Open a gradebook
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 35e0733933b5e954abf16bf84416fd25, type: 2}
   m_sharedMaterial: {fileID: -1455941947485837106, guid: 35e0733933b5e954abf16bf84416fd25, type: 2}
@@ -22611,7 +22611,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Choose the Excel file with your students
+  m_text: Choose the file with your students
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 7336b2f5e2704e74e9435a1bb25633ff, type: 2}
   m_sharedMaterial: {fileID: 6513467765437243843, guid: 7336b2f5e2704e74e9435a1bb25633ff, type: 2}
