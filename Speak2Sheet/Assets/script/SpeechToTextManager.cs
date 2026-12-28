@@ -153,7 +153,7 @@ public class SpeechToTextManager : MonoBehaviour
         if (!excelLoader.IsLoaded)
             panel.ShowPrompt(Texts.Get("prompt_open"), Texts.Get("hint_open"), -1);
         else if (dialogue.Student >= 0)
-            panel.ShowPrompt(excelLoader.GetCellValue(RowOf(dialogue.Student), excelLoader.NameColumnIndex), Texts.Get("hint_grade"), 1);
+            panel.ShowPrompt(excelLoader.StudentName(RowOf(dialogue.Student)), Texts.Get("hint_grade"), 1);
         else if (dialogue.IsChoosing)
             panel.ShowPrompt(Texts.Get("prompt_choose"), Texts.Get("hint_choose"), 0);
         else
@@ -442,7 +442,7 @@ public class SpeechToTextManager : MonoBehaviour
     {
         foreach (int student in students)
             panel.AddResult(student,
-                excelLoader.GetCellValue(RowOf(student), excelLoader.NameColumnIndex),
+                excelLoader.StudentName(RowOf(student)),
                 excelLoader.GetCellValue(RowOf(student), excelLoader.IdColumnIndex),
                 excelLoader.GetCellValue(RowOf(student), excelLoader.GradeColumnIndex),
                 picked => Carry(dialogue.Pick(picked)));
@@ -450,7 +450,7 @@ public class SpeechToTextManager : MonoBehaviour
 
     private void WriteGrade(int row, decimal value)
     {
-        string name = excelLoader.GetCellValue(row, excelLoader.NameColumnIndex);
+        string name = excelLoader.StudentName(row);
         string before = excelLoader.GetCellValue(row, excelLoader.GradeColumnIndex);
         string grade = value.ToString("0.##", CultureInfo.InvariantCulture);
 

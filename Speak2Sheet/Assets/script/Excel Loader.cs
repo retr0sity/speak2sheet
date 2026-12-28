@@ -75,8 +75,15 @@ public class ExcelLoader : MonoBehaviour
     public int IdColumnIndex => idColumnIndex;
     public int GradeColumnIndex => gradeColumnIndex;
     public void SetIdColumnIndex(int idx)    { idColumnIndex    = idx; ColumnsChanged(); }
-    public void SetNameColumnIndex(int idx)  { nameColumnIndex  = idx; ColumnsChanged(); }
+    public void SetNameColumnIndex(int idx)  { nameColumnIndex  = idx; FindFirstNames(); ColumnsChanged(); }
     public void SetGradeColumnIndex(int idx) { gradeColumnIndex = idx; ColumnsChanged(); }
+
+    private int? firstNameColumn; // when the name column holds only surnames
+
+    private void FindFirstNames()
+        => firstNameColumn = gradebook != null && startRowIndex > 0
+            ? HeaderDetector.FirstNameColumn(gradebook, startRowIndex - 1, nameColumnIndex)
+            : null;
 
     private void ColumnsChanged()
     {
@@ -242,7 +249,9 @@ public class ExcelLoader : MonoBehaviour
         nameColumnIndex = chosen?[1] ?? layout.NameColumn ?? nameColumnIndex;
         gradeColumnIndex = chosen?[2] ?? layout.GradeColumn ?? gradeColumnIndex;
 
-        foreach (int column in new[] { idColumnIndex, nameColumnIndex, gradeColumnIndex })
+        FindFirstNames();
+
+        foreach (int column in new[] { idColumnIndex, nameColumnIndex, firstNameColumn ?? nameColumnIndex, gradeColumnIndex })
             if (!desiredColumns.Contains(column))
                 desiredColumns.Add(column);
         desiredColumns.Sort();
@@ -299,8 +308,16 @@ public class ExcelLoader : MonoBehaviour
     }
 
     /// <summary>The names and IDs from the first student row on.</summary>
-    public List<string> StudentNames => GetColumn(nameColumnIndex);
+    public List<string> StudentNames => firstNameColumn.HasValue
+        ? GetColumn(nameColumnIndex).Zip(GetColumn(firstNameColumn.Value), FullName).ToList()
+        : GetColumn(nameColumnIndex);
     public List<string> StudentIds => GetColumn(idColumnIndex);
+
+    public string StudentName(int row) => firstNameColumn.HasValue
+        ? FullName(GetCellValue(row, nameColumnIndex), GetCellValue(row, firstNameColumn.Value))
+        : GetCellValue(row, nameColumnIndex);
+
+    private static string FullName(string surname, string firstName) => $"{surname.Trim()} {firstName.Trim()}".Trim();
 
     private List<string> GetColumn(int columnIndex)
         => gradebook?.GetColumn(columnIndex, startRowIndex) ?? new List<string>();
