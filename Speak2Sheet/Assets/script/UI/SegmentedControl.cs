@@ -14,7 +14,6 @@ public class SegmentedControl : MonoBehaviour
 
     private void Awake()
     {
-        Theme.Changed += Draw;
         for (int i = 0; i < segments.Length; i++)
         {
             int index = i;
@@ -26,7 +25,14 @@ public class SegmentedControl : MonoBehaviour
         }
     }
 
-    private void OnDestroy() => Theme.Changed -= Draw;
+    // The look may have changed while the window was closed
+    private void OnEnable()
+    {
+        Theme.Changed += Draw;
+        Draw();
+    }
+
+    private void OnDisable() => Theme.Changed -= Draw;
 
     /// <summary>Marks a segment as chosen without raising <see cref="Changed"/>.</summary>
     public void Show(int index)
