@@ -42,6 +42,13 @@ namespace Speak2Sheet
         };
 
         /// <summary>
+        /// Joins every number in the transcript into one digit string:
+        /// "ένα τριάντα εφτά" => "137", "2.30.1" => "2301". Empty if there are none.
+        /// </summary>
+        public static string ExtractIdDigits(string transcript)
+            => string.Concat(Read(transcript).Where(i => i.Kind == Kind.Number).Select(i => i.Digits));
+
+        /// <summary>
         /// Reads a single grade: "επτά κόμμα πέντε", "7,5", "επτά και μισό", "εφτάμισι".
         /// Fails when there is no number, more than one, or one that is not a valid grade,
         /// so that the user is asked again instead of a guess being written.

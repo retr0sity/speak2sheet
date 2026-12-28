@@ -401,77 +401,6 @@ public class SpeechToTextManager : MonoBehaviour
         }, token);
     }
 
-    private static readonly Dictionary<string, string> NumberMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-    {
-        {"κομμα", "."}, {"κομα", "."}, {"κωμμα", "."}, {"κωμα", "."}, {"κόμμα", "."}, {"κόμα", "."}, {"κώμμα", "."}, {"κώμα", "."},
-        {",", "."}, {".", "."},
-        { "0","0"}, {"μηδέν","0"}, {"μηδεν","0"},
-        {"1","1"}, {"ένα","1"}, {"ενα","1"},
-        {"2","2"}, {"δύο","2"}, {"δυο","2"}, {"βιώ","2"}, {"βιο","2"}, {"βιω", "2"},
-        {"3","3"}, {"τρία","3"}, {"τρια","3"}, {"τρι", "3"}, {"τριε", "3"},
-        {"4","4"}, {"τέσσερα","4"}, {"τεσσερα","4"}, {"τεσσερις","4"}, {"τεσερα","4"}, 
-        {"5","5"}, {"πέντε","5"}, {"πεντε","5"},
-        {"6","6"}, {"έξι","6"}, {"εξι","6"}, {"εκσι","6"}, {"έκσι","6"},
-        {"7","7"}, {"εφτά","7"}, {"επτά","7"}, {"επτα","7"}, {"εφτα","7"}, {"ευτα","7"},
-        {"8","8"}, {"οκτώ","8"}, {"οκτω","8"}, {"οχτώ", "8"}, {"οχτω","8"},
-        {"9","9"}, {"εννέα","9"}, {"εννεα","9"}, {"εννια","9"}, {"εννιά","9"}, {"ενιά","9"}, {"ενια","9"},
-        {"10","10"}, {"δέκα","10"}, {"δεκα","10"},
-        {"11","11"}, {"έντεκα","11"}, {"εντεκα","11"},
-        {"12","12"}, {"δώδεκα","12"}, {"δουδεκα","12"}, {"δωδεκα","12"},
-        {"13","13"}, {"δεκατρία","13"}, {"δεκατρια","13"},
-        {"14","14"}, {"δεκατέσσερα","14"}, {"δεκατεσσερα","14"},
-        {"15","15"}, {"δεκαπέντε","15"}, {"δεκαπεντε","15"},
-        {"16","16"}, {"δεκαέξι","16"}, {"δεκαεξι","16"},
-        {"17","17"}, {"δεκαεπτά","17"}, {"δεκαεφτα","17"}, {"δεκαεπτα","17"}, {"δεκαεφτά", "17"},
-        {"18","18"}, {"δεκαοκτώ","18"}, {"δεκαοκτω","18"}, {"δεκαοχτώ","18"}, {"δεκαοχτω","18"},
-        {"19","19"}, {"δεκαεννιά","19"}, {"δεκαεννια","19"}, {"δεκαεννέα","19"}, {"δεκαεννεα","19"},
-        {"20","20"}, {"είκοσι","20"}, {"εικοσι","20"},
-        {"30","30"}, {"τριάντα","30"}, {"τριαντα","30"}, {"τριάτα","30"}, {"τριατα","30"},
-        {"40","40"}, {"σαράντα","40"}, {"σαραντα","40"},
-        {"50","50"}, {"πενήντα","50"}, {"πενηντα","50"},
-        {"60","60"}, {"εξήντα","60"}, {"εξηντα","60"},
-        {"70","70"}, {"εβδομήντα","70"}, {"εβδομηντα","70"},
-        {"80","80"}, {"ογδόντα","80"}, {"ογδοντα","80"},
-        {"90","90"}, {"ενενήντα","90"}, {"ενενηντα","90"}
-    };
-
-    /// <summary>
-/// Turns a transcript of Greek number‐words (and mixed digits) into one digit string.
-/// E.g. "ένα τριάντα εφτά" => "137", "2.30.1" => "2301"
-/// </summary>
-    private string ExtractIdDigits(string transcript)
-    {
-        // 1) strip accents
-        transcript = transcript
-        .Normalize(NormalizationForm.FormD)
-        .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-        .Aggregate("", (s, c) => s + c);
-
-        // 2) split on anything but letters, digits or dot
-        var tokens = Regex
-        .Split(transcript.ToUpperInvariant(), @"[^\p{L}\p{N}\.]+")
-        .Where(t => t.Length > 0);
-
-        var digitChars = new List<string>();
-        foreach (var tok in tokens)
-        {
-            // A) exact digits or decimals → strip non‐digits
-            if (Regex.IsMatch(tok, @"^\d+(\.\d+)?$"))
-            {
-                // remove dots for ID
-                digitChars.AddRange( tok.Where(char.IsDigit).Select(c=>c.ToString()) );
-            }
-            // B) number‐words → map via NumberMap
-            else if (NumberMap.TryGetValue(tok, out var val))
-            {
-                digitChars.Add(val);
-            }
-        }
-
-        return string.Concat(digitChars);
-    }
-
-
     private void ProcessTranscript(string transcript)
     {
         currentStatusKey = "Idle";
@@ -490,8 +419,7 @@ public class SpeechToTextManager : MonoBehaviour
             .ToUpperInvariant();
 
         // 2) extract any digits or number-words from the cleaned string:
-        var idQuery = ExtractIdDigits(transcript);
-        idQuery = Regex.Replace(idQuery, @"\D+", "");
+        var idQuery = SpokenNumbers.ExtractIdDigits(transcript);
         List<int> matches;
 
         if (!string.IsNullOrEmpty(idQuery))
