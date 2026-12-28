@@ -115,18 +115,18 @@ Settings are kept between runs.
 
 The app starts listening when a gradebook is open. It notices by itself when you finish speaking, so there is nothing to press.
 
-1. Say a student's name or ID, e.g. "Παπαδόπουλος" or "3120052". If several students fit, say the number shown next to the right one, or click it
-2. Say the grade, from 0 to 10, e.g. "επτά κόμμα πέντε" or "seven point five" → 7.5
+1. Say a student's name or ID, e.g. "Sophia Miller" or "3121114". If several students fit, say the number shown next to the right one, or click it
+2. Say the grade, from 0 to 10, e.g. "seven point five" or "επτά κόμμα πέντε" → 7.5
 
-Or say both at once: "Παπαδόπουλος επτά".
+Or say both at once: "Miller seven".
 
 | Say | What happens |
 |-----|--------------|
-| "Επόμενος" / "Next" | Moves to the next student in the list. "Επόμενος επτά" grades them too |
-| "Αναίρεση" / "Undo" | Reverts the last grade and asks for it again |
-| "Άκυρο" / "Cancel" | Drops the chosen student |
-| "Αποθήκευση" / "Save" | Saves the file |
-| "Στοπ" / "Stop" | Pauses listening |
+| "Next" / "Επόμενος" | Moves to the next student in the list. "Next, seven" grades them too |
+| "Undo" / "Αναίρεση" | Reverts the last grade and asks for it again |
+| "Cancel" / "Άκυρο" | Drops the chosen student |
+| "Save" / "Αποθήκευση" | Saves the file |
+| "Stop" / "Στοπ" | Pauses listening |
 
 A click on the **microphone** or the **Space** bar also pauses and continues. Short sounds tell you whether a grade was written, so you can keep looking at the paper. The microphone is only used while the button is red, and nothing you say leaves the computer.
 
