@@ -26,7 +26,11 @@ export class Microphone {
       source = this.#context.createMediaStreamSource(stream);
     }
     const context = this.#context;
-    await context.audioWorklet.addModule(new URL("microphone-worklet.js", import.meta.url));
+    try {
+      await context.audioWorklet.addModule(new URL("microphone-worklet.js", import.meta.url));
+    } catch (e) {
+      if (context === this.#context) throw e; // otherwise it was stopped meanwhile
+    }
     if (context !== this.#context) return;
     const feed = new AudioWorkletNode(context, "microphone", { numberOfOutputs: 0, processorOptions: { rate: RATE } });
     feed.port.onmessage = ({ data }) => { if (context === this.#context) onSamples(data); };
