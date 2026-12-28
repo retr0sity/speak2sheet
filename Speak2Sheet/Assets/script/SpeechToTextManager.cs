@@ -239,8 +239,6 @@ public class SpeechToTextManager : MonoBehaviour
     {
         if (isRecording) StopRecording();
         else StartRecording();
-        isRecording = !isRecording;
-        UpdateUI();
     }
 
     private void StartRecording()
@@ -251,10 +249,16 @@ public class SpeechToTextManager : MonoBehaviour
             return;
         }
         clip = Microphone.Start(null, false, maxDurationSec, sampleRate);
+        isRecording = true;
+        UpdateUI();
     }
 
     private void StopRecording()
     {
+        // Update first, so that a message set below stays visible
+        isRecording = false;
+        UpdateUI();
+
         int pos = Microphone.GetPosition(null);
         Microphone.End(null);
 
@@ -525,10 +529,7 @@ public class SpeechToTextManager : MonoBehaviour
 
     // switch to grade‐recording mode
     currentMode = Mode.RecordingGrade;
-    isRecording = false;
     StartRecording();
-    isRecording = true;
-    UpdateUI();
 }
 
 
