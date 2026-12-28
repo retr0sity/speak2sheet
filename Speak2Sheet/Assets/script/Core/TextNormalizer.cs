@@ -21,7 +21,8 @@ namespace Speak2Sheet
         }
 
         /// <summary>Removes Whisper's non-speech annotations, such as "[BLANK_AUDIO]" or "(μουσική)".</summary>
+        /// <remarks>Round brackets with digits are kept: Whisper sometimes writes a spoken grade as "(7.5)".</remarks>
         public static string RemoveAnnotations(string transcript)
-            => Regex.Replace(transcript ?? "", @"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*", " ").Trim();
+            => Regex.Replace(transcript ?? "", @"\[[^\]]*\]|\([^)0-9]*\)|\*[^*]*\*", " ").Trim();
     }
 }
