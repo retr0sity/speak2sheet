@@ -82,6 +82,10 @@ MonoBehaviour:
     m_Localized: Open Files
     m_Metadata:
       m_Items: []
+  - m_Id: 203251470277570560
+    m_Localized: 'Speech language:'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
