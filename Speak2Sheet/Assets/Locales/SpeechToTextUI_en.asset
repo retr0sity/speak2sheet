@@ -94,6 +94,14 @@ MonoBehaviour:
     m_Localized: "File not opened. Is it open in Excel?"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129540
+    m_Localized: "ID: {0}, name: {1}, grade: {2}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129541
+    m_Localized: "Check the columns in Settings (ID: {0}, name: {1}, grade: {2})"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

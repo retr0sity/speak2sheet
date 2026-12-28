@@ -56,6 +56,9 @@ public class ExcelLoader : MonoBehaviour
     /// <summary>Raised with a SpeechToTextUI key and its argument when something must be shown to the user.</summary>
     public event Action<string, string> Failed;
 
+    /// <summary>Raised with a SpeechToTextUI key and its arguments for messages that are not errors.</summary>
+    public event Action<string, object[]> Noticed;
+
     /// <summary>Raised after another file was opened; row numbers from the previous one are void.</summary>
     public event Action Loaded;
 
@@ -150,15 +153,37 @@ public class ExcelLoader : MonoBehaviour
         try
         {
             gradebook = Gradebook.Load(filePath);
+            bool recognised = ApplyDetectedLayout();
             PopulateGrid();
             UpdateUndoButton();
             Loaded?.Invoke();
+            Noticed?.Invoke(recognised ? "columns_found" : "columns_check", new object[]
+            {
+                ColumnIndexToLetter(idColumnIndex), ColumnIndexToLetter(nameColumnIndex), ColumnIndexToLetter(gradeColumnIndex)
+            });
         }
         catch (Exception ex)
         {
             Debug.LogError($"Failed to load Excel file: {ex.Message}");
             Failed?.Invoke("load_failed", null);
         }
+    }
+
+    /// <summary>Uses the columns the file itself names. What is not recognised keeps its current setting.</summary>
+    /// <returns>Whether all three columns were recognised.</returns>
+    private bool ApplyDetectedLayout()
+    {
+        var layout = HeaderDetector.Detect(gradebook);
+        startRowIndex = layout.HeaderRow + 1 ?? 0; // without headers show every row, so nobody is left out
+        idColumnIndex = layout.IdColumn ?? idColumnIndex;
+        nameColumnIndex = layout.NameColumn ?? nameColumnIndex;
+        gradeColumnIndex = layout.GradeColumn ?? gradeColumnIndex;
+
+        foreach (int column in new[] { idColumnIndex, nameColumnIndex, gradeColumnIndex })
+            if (!desiredColumns.Contains(column))
+                desiredColumns.Add(column);
+        desiredColumns.Sort();
+        return layout.IsComplete;
     }
 
     /// <summary>
