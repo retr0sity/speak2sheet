@@ -37,10 +37,6 @@ public class SpeechToTextManager : MonoBehaviour
     [SerializeField] private int sampleRate = 16000;
     [SerializeField] private int maxDurationSec = 60;
 
-    [Header("Whisper Paths & Settings")]
-    [SerializeField] private string grammarFileName = "grades.gbnf";
-    [SerializeField][Range(0, 200)] private int grammarPenalty = 100;
-
     [Header("Excel Integration")]
     [SerializeField] private ExcelLoader excelLoader;
 
@@ -69,7 +65,6 @@ public class SpeechToTextManager : MonoBehaviour
 
     private string whisperExePath;
     private string modelBinPath;
-    private string grammarFilePath;
 
     private bool isRecording;
     private AudioClip clip;
@@ -84,7 +79,6 @@ public class SpeechToTextManager : MonoBehaviour
     private void Awake()
     {
         InitializeWhisperPaths();
-        InitializeGrammarFile();
     }
 
     private void Start()
@@ -242,19 +236,6 @@ public class SpeechToTextManager : MonoBehaviour
             return;
         }
         modelBinPath = bins[0];
-    }
-
-    private void InitializeGrammarFile()
-    {
-        string src = Path.Combine(Application.streamingAssetsPath, "models", grammarFileName);
-        if (!File.Exists(src))
-        {
-            Debug.LogError($"[Whisper] Grammar file not found: {src}");
-            return;
-        }
-        grammarFilePath = Path.Combine(Application.persistentDataPath, grammarFileName);
-        if (!File.Exists(grammarFilePath))
-            File.Copy(src, grammarFilePath, true);
     }
 
     private void UpdateUI()
@@ -415,10 +396,8 @@ public class SpeechToTextManager : MonoBehaviour
         {
             string modelArg = modelBinPath.Replace("\\", "/");
             string fileArg = filePath.Replace("\\", "/");
-            string grammarArg = grammarFilePath != null
-                ? $" --grammar \"{grammarFilePath.Replace("\\", "/")}\" --grammar-penalty {grammarPenalty}"
-                : string.Empty;
-            string args = $"-m \"{modelArg}\"{grammarArg} -f \"{fileArg}\" -l {SpeechLanguages[speechLanguage]}";
+            int threads = Mathf.Clamp(Environment.ProcessorCount, 1, 16); // Whisper itself only uses 4
+            string args = $"-m \"{modelArg}\" -t {threads} -f \"{fileArg}\" -l {SpeechLanguages[speechLanguage]}";
             Debug.Log($"[Whisper] Executing: {whisperExePath} {args}");
             var psi = new ProcessStartInfo
             {
