@@ -134,7 +134,7 @@ public class ExcelLoader : MonoBehaviour
         catch (Exception ex)
         {
             Debug.LogError($"Failed to save Excel file: {ex.Message}");
-            Failed?.Invoke("save_failed", ex.Message);
+            Failed?.Invoke("save_failed", null);
         }
     }
 
@@ -157,7 +157,7 @@ public class ExcelLoader : MonoBehaviour
         catch (Exception ex)
         {
             Debug.LogError($"Failed to load Excel file: {ex.Message}");
-            Failed?.Invoke("load_failed", ex.Message);
+            Failed?.Invoke("load_failed", null);
         }
     }
 
