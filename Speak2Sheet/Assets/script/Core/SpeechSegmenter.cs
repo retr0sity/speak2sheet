@@ -12,6 +12,7 @@ namespace Speak2Sheet
         private const double WindowSeconds = 0.03;
         private const double LeadSeconds = 0.3;       // kept from before the first loud window, for soft first letters
         private const double PauseSeconds = 0.9;      // ends an utterance; a pause between two words is shorter
+        private const double DraftSeconds = 0.3;      // a pause this long may well be the end
         private const double ShortestSpeech = 0.18;   // clicks and the app's own sounds are shorter
         private const double LongestSpeech = 20;
 
@@ -19,7 +20,7 @@ namespace Speak2Sheet
         private const double Quietest = 0.002;
         private const double StartOverNoise = 3, StayOverNoise = 2;
 
-        private readonly int windowSize, leadWindows, pauseWindows, shortestWindows, longestWindows;
+        private readonly int windowSize, leadWindows, pauseWindows, draftWindows, shortestWindows, longestWindows;
         private readonly List<float> pending = new List<float>();
         private readonly List<float[]> windows = new List<float[]>(); // the lead, or the utterance so far
         private double noise = -1;
@@ -30,11 +31,18 @@ namespace Speak2Sheet
             windowSize = (int)(sampleRate * WindowSeconds);
             leadWindows = (int)(LeadSeconds / WindowSeconds);
             pauseWindows = (int)(PauseSeconds / WindowSeconds);
+            draftWindows = (int)(DraftSeconds / WindowSeconds);
             shortestWindows = (int)(ShortestSpeech / WindowSeconds);
             longestWindows = (int)(LongestSpeech / WindowSeconds);
         }
 
         public bool IsSpeaking { get; private set; }
+
+        /// <summary>
+        /// The utterance so far, while a pause suggests that it is complete; otherwise null. When nothing
+        /// follows, this same array is returned as the utterance, so work on it can start during the pause.
+        /// </summary>
+        public float[] Draft { get; private set; }
 
         /// <summary>Takes the newest samples and returns the utterances that ended in them.</summary>
         public List<float[]> Add(float[] samples)
@@ -58,6 +66,7 @@ namespace Speak2Sheet
             windows.Clear();
             loud = quiet = 0;
             IsSpeaking = false;
+            Draft = null;
         }
 
         private float[] AddWindow(float[] window)
@@ -80,15 +89,17 @@ namespace Speak2Sheet
                 return null;
             }
 
-            if (isLoud) { loud++; quiet = 0; }
+            if (isLoud) { loud++; quiet = 0; Draft = null; }
             else quiet++;
+            if (quiet == draftWindows && loud >= shortestWindows) Draft = Join(windows);
             if (quiet < pauseWindows && windows.Count < longestWindows) return null;
 
             bool isSpeech = loud >= shortestWindows;
-            var utterance = isSpeech ? Join(windows) : null;
+            var utterance = isSpeech ? Draft ?? Join(windows) : null;
             windows.Clear();
             loud = quiet = 0;
             IsSpeaking = false;
+            Draft = null;
             return utterance;
         }
 

@@ -44,6 +44,31 @@ namespace Speak2Sheet.Tests
             => Assert.AreEqual(1, Hear(0.002, (1, 0), (0.5, 0.2), (0.5, 0), (0.5, 0.2), (1.5, 0)).Count);
 
         [Test]
+        public void OffersADraftBeforeThePauseIsOver()
+        {
+            var segmenter = new SpeechSegmenter(Rate);
+            float[] Sound(double seconds, double voice)
+                => Enumerable.Range(0, (int)(seconds * Rate)).Select(i => (float)(voice * Math.Sin(i * 0.1))).ToArray();
+
+            segmenter.Add(Sound(1, 0));
+            segmenter.Add(Sound(0.6, 0.2));
+            Assert.IsNull(segmenter.Draft, "still speaking");
+            Assert.IsEmpty(segmenter.Add(Sound(0.4, 0)));
+            var first = segmenter.Draft;
+            Assert.IsNotNull(first, "a pause");
+
+            segmenter.Add(Sound(0.5, 0.2));
+            Assert.IsNull(segmenter.Draft, "speaking again");
+            segmenter.Add(Sound(0.4, 0));
+            var second = segmenter.Draft;
+            Assert.Greater(second.Length, first.Length, "both parts");
+
+            var found = segmenter.Add(Sound(0.8, 0));
+            Assert.AreSame(second, found.Single());
+            Assert.IsNull(segmenter.Draft);
+        }
+
+        [Test]
         public void IgnoresClicksAndSteadyNoise()
         {
             Assert.IsEmpty(Hear(0.002, (1, 0), (0.05, 0.5), (2, 0), (0.1, 0.5), (2, 0)));

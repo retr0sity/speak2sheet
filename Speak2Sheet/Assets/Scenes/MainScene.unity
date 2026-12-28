@@ -5759,6 +5759,7 @@ GameObject:
   - component: {fileID: 691229122}
   - component: {fileID: 691229125}
   - component: {fileID: 691229124}
+  - component: {fileID: 1734620587}
   m_Layer: 0
   m_Name: SpeechManager
   m_TagString: Untagged
@@ -5790,6 +5791,19 @@ MonoBehaviour:
   selectModelButton: {fileID: 1437555600}
   modelPathText: {fileID: 1630395028}
   speechLanguages: {fileID: 992394368}
+--- !u!114 &1734620587
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 691229121}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b73737b717586da5b26783f2716c0f89, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FrameRate
+  panel: {fileID: 1630721805}
 --- !u!4 &691229123
 Transform:
   m_ObjectHideFlags: 0
