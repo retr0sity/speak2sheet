@@ -10,6 +10,7 @@ namespace Speak2Sheet.Tests
         [TestCase("μηδέν", "0")]
         [TestCase("7,5", "7.5")]
         [TestCase("7.5.", "7.5")]
+        [TestCase("(7.5)", "7.5")]
         [TestCase("7 , 5", "7.5")]
         [TestCase("επτά κόμμα πέντε", "7.5")]
         [TestCase("Επτά, πέντε.", "7.5")]
