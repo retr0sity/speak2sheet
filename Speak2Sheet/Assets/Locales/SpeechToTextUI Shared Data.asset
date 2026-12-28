@@ -87,6 +87,10 @@ MonoBehaviour:
     m_Key: save_failed
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129539
+    m_Key: load_failed
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
