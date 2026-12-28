@@ -23,23 +23,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 108378583494656
-    m_Localized: Open Excel File (xlsx)
-    m_Metadata:
-      m_Items: []
-  - m_Id: 109169092358144
-    m_Localized: Start Recording
+    m_Localized: Open
     m_Metadata:
       m_Items: []
   - m_Id: 109745033211904
     m_Localized: Settings
-    m_Metadata:
-      m_Items: []
-  - m_Id: 109849597210624
-    m_Localized: OK
-    m_Metadata:
-      m_Items: []
-  - m_Id: 109945592246272
-    m_Localized: English
     m_Metadata:
       m_Items: []
   - m_Id: 409071789830144
@@ -47,43 +35,131 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 416464208687104
-    m_Localized: 'Autosave:'
+    m_Localized: Save after every change
     m_Metadata:
       m_Items: []
   - m_Id: 1490733846659072
-    m_Localized: 'Toggle the Language:'
+    m_Localized: Interface language
     m_Metadata:
       m_Items: []
   - m_Id: 1491058758418432
-    m_Localized: 'ID Column:'
+    m_Localized: ID column
     m_Metadata:
       m_Items: []
   - m_Id: 1491966913314816
-    m_Localized: 'Names Column:'
+    m_Localized: Name column
     m_Metadata:
       m_Items: []
   - m_Id: 1492132491853824
-    m_Localized: 'Grades Column:'
+    m_Localized: Grade column
     m_Metadata:
       m_Items: []
   - m_Id: 1492433819041792
-    m_Localized: 'Choose which of the Excel columns should appear in the UI:'
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1493152601112576
-    m_Localized: 'Change the AI model:'
+    m_Localized: Shown in the table
     m_Metadata:
       m_Items: []
   - m_Id: 1493358881177600
-    m_Localized: 'Current Model:'
+    m_Localized: Speech model
     m_Metadata:
       m_Items: []
   - m_Id: 1499819564761088
-    m_Localized: Open Files
+    m_Localized: Change
     m_Metadata:
       m_Items: []
   - m_Id: 203251470277570560
-    m_Localized: 'Speech language:'
+    m_Localized: Speech language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203283845552304128
+    m_Localized: No gradebook open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203283845669744640
+    m_Localized: Choose the Excel file with your students
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203283845678133248
+    m_Localized: Open Excel file
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203283845757825024
+    m_Localized: Space starts and stops listening
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822330646528
+    m_Localized: Continue with
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978176
+    m_Localized: You can also say
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978177
+    m_Localized: Smith seven
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978178
+    m_Localized: name and grade together
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978179
+    m_Localized: Next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978180
+    m_Localized: the next one in the list
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172480
+    m_Localized: Undo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172481
+    m_Localized: fix the last grade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172482
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172483
+    m_Localized: pick someone else
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172484
+    m_Localized: Stop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822389366784
+    m_Localized: pause listening
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822414532608
+    m_Localized: Listen hands-free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822414532609
+    m_Localized: Sounds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822469058560
+    m_Localized: Save your changes?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822477447168
+    m_Localized: Otherwise the new grades will be lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822477447169
+    m_Localized: Save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822477447170
+    m_Localized: Don't save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822477447171
+    m_Localized: Cancel
     m_Metadata:
       m_Items: []
   references:

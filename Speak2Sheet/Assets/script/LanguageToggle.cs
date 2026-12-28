@@ -1,66 +1,36 @@
-using System.Collections;
 using UnityEngine;
-using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
-using UnityEngine.UI;
 
+/// <summary>Chooses the interface language.</summary>
 public class LanguageToggle : MonoBehaviour
 {
-    [Header("UI")]
-    [Tooltip("Toggle for Greek ON / English OFF")]
-    public Toggle greekToggle;
+    [SerializeField] private SegmentedControl languages; // in the order of Codes
 
+    private static readonly string[] Codes = { "el", "en" };
     private const string PREF_KEY = "SelectedLanguage";
 
     private void Awake()
     {
-
-        Debug.Log($"Available locales: {LocalizationSettings.AvailableLocales.Locales.Count}");
-foreach (var loc in LocalizationSettings.AvailableLocales.Locales)
-    Debug.Log($" • {loc.Identifier.Code}");
-
-        // 1. Load saved language preference (if any)
-        string savedCode = PlayerPrefs.GetString(PREF_KEY, "en");
-        SetLocaleImmediate(savedCode);
-
-        // 2. Initialize toggle state without invoking its event
-        bool isGreek = savedCode == "el";
-        greekToggle.SetIsOnWithoutNotify(isGreek);
-
-        // 3. Subscribe to user changes
-        greekToggle.onValueChanged.AddListener(OnToggleChanged);
+        string saved = PlayerPrefs.GetString(PREF_KEY, Application.systemLanguage == SystemLanguage.Greek ? "el" : "en");
+        SetLocale(saved);
+        languages.Show(System.Array.IndexOf(Codes, saved));
+        languages.Changed += OnChanged;
     }
 
     private void OnDestroy()
     {
-        greekToggle.onValueChanged.RemoveListener(OnToggleChanged);
+        if (languages != null) languages.Changed -= OnChanged;
     }
 
-    private void OnToggleChanged(bool isOn)
+    private static void OnChanged(int index)
     {
-        string code = isOn ? "el" : "en";
-        // Save preference
-        PlayerPrefs.SetString(PREF_KEY, code);
-        // Apply localization
-        StartCoroutine(SetLocale(code));
+        PlayerPrefs.SetString(PREF_KEY, Codes[index]);
+        SetLocale(Codes[index]);
     }
 
-    // Immediately apply locale at startup (no wait)
-    private void SetLocaleImmediate(string code)
+    private static void SetLocale(string code)
     {
-        var locale = LocalizationSettings.AvailableLocales
-            .GetLocale(code);
-        if (locale != null)
-            LocalizationSettings.SelectedLocale = locale;
-    }
-
-    // Coroutine to wait for initialization, then apply
-    private IEnumerator SetLocale(string code)
-    {
-        yield return LocalizationSettings.InitializationOperation;
-        var locale = LocalizationSettings.AvailableLocales
-            .GetLocale(code);
-        if (locale != null)
-            LocalizationSettings.SelectedLocale = locale;
+        var locale = LocalizationSettings.AvailableLocales.GetLocale(code);
+        if (locale != null) LocalizationSettings.SelectedLocale = locale;
     }
 }

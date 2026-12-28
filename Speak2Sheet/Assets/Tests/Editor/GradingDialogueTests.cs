@@ -1,0 +1,161 @@
+using NUnit.Framework;
+
+namespace Speak2Sheet.Tests
+{
+    public class GradingDialogueTests
+    {
+        private static readonly string[] Names =
+        {
+            "Παπαδόπουλος Γιώργος", "Παπαδόπουλος Νίκος", "Καραγιάννη Βασιλική", "Δήμου Μαρία", "", "Αντωνίου Μαρία", "Κωνσταντινίδης Άρης"
+        };
+        private static readonly string[] Ids = { "3120052", "3120061", "3120107", "3119007", "", "3118152", "3120200" };
+
+        private GradingDialogue dialogue;
+
+        [SetUp]
+        public void SetUp() => dialogue = new GradingDialogue();
+
+        private Reply Say(string transcript) => dialogue.Hear(transcript, Names, Ids);
+
+        private void Expect(string transcript, ReplyKind kind, int student = -1, double grade = 0)
+        {
+            var reply = Say(transcript);
+            Assert.AreEqual(kind, reply.Kind, transcript);
+            if (student >= 0) Assert.AreEqual(student, reply.Student, transcript);
+            if (kind == ReplyKind.Graded) Assert.AreEqual((decimal)grade, reply.Grade, transcript);
+        }
+
+        [TestCase("Καραγιάννη.", 2)]
+        [TestCase("Vasiliki Karajani", 2)]
+        [TestCase("Κωνσταντινίδη", 6)]
+        [TestCase("Γιώργος Παπαδόπουλος", 0)]
+        [TestCase("3120107", 2)]
+        [TestCase("τριάντα ένα δεκαοκτώ ένα πέντε δύο", 5)]
+        [TestCase("εκατόν πενήντα δύο", 5)]
+        public void AClearStudentNeedsNoClick(string transcript, int student)
+        {
+            Expect(transcript, ReplyKind.Selected, student);
+            Expect("επτά και μισό", ReplyKind.Graded, student, 7.5);
+            Assert.AreEqual(-1, dialogue.Student);
+        }
+
+        [TestCase("δύο", 1)]
+        [TestCase("Το 2.", 1)]
+        [TestCase("ο πρώτος", 0)]
+        [TestCase("the second", 1)]
+        [TestCase("Νίκος", 1)]
+        [TestCase("052", 0)]
+        public void SeveralStudentsArePickedByVoice(string answer, int student)
+        {
+            var reply = Say("Παπαδόπουλος");
+            Assert.AreEqual(ReplyKind.Choose, reply.Kind);
+            CollectionAssert.AreEqual(new[] { 0, 1 }, reply.Candidates);
+            Expect(answer, ReplyKind.Selected, student);
+        }
+
+        [TestCase("Καραγιάννη επτά", 2, 7)]
+        [TestCase("Βασιλική Καραγιάννη, 7,5.", 2, 7.5)]
+        [TestCase("Karagianni gets seven point five", 2, 7.5)]
+        [TestCase("Κωνσταντινίδης με οκτώμισι", 6, 8.5)]
+        public void StudentAndGradeInOneBreath(string transcript, int student, double grade)
+            => Expect(transcript, ReplyKind.Graded, student, grade);
+
+        [Test]
+        public void TheLastDigitOfAnIdIsNoGrade()
+            => Assert.AreNotEqual(ReplyKind.Graded, Say("τριάντα ένα είκοσι μηδέν ένα μηδέν επτά").Kind);
+
+        [Test]
+        public void AGradeWaitsUntilTheStudentIsPicked()
+        {
+            Expect("Παπαδόπουλος έξι", ReplyKind.Choose);
+            Expect("ένα", ReplyKind.Graded, 0, 6);
+            Expect("Μαρία πέντε", ReplyKind.Choose);
+            Expect("Δήμου", ReplyKind.Graded, 3, 5);
+        }
+
+        [Test]
+        public void GradingInListOrder()
+        {
+            Expect("επόμενος", ReplyKind.Selected, 0);
+            Expect("πέντε", ReplyKind.Graded, 0, 5);
+            Expect("Επόμενος, 6.", ReplyKind.Graded, 1, 6);
+            Expect("Next. Seven.", ReplyKind.Graded, 2, 7);
+            Expect("next", ReplyKind.Selected, 3);
+            Expect("επόμενη", ReplyKind.Selected, 5);
+            Expect("επόμενος δέκα", ReplyKind.Graded, 6, 10);
+            Expect("επόμενος", ReplyKind.NotFound);
+        }
+
+        [Test]
+        public void AnotherStudentCorrectsAWrongOne()
+        {
+            Expect("Καραγιάννη", ReplyKind.Selected, 2);
+            Expect("Κωνσταντινίδης", ReplyKind.Selected, 6);
+            Expect("3120107", ReplyKind.Selected, 2);
+            Expect("Δήμου επτά", ReplyKind.Graded, 3, 7);
+        }
+
+        [TestCase("Βάλε του επτά")]
+        [TestCase("Καραγιάννη επτά")]
+        [TestCase("Βασιλική, 7")]
+        public void OtherWordsAroundAGradeDoNotMatter(string transcript)
+        {
+            Say("Καραγιάννη");
+            Expect(transcript, ReplyKind.Graded, 2, 7);
+        }
+
+        [TestCase("τι ώρα είναι")]
+        [TestCase("πέντε ή έξι")]
+        [TestCase("δώδεκα")]
+        public void AnUnclearGradeIsNotWritten(string transcript)
+        {
+            Say("Καραγιάννη");
+            Expect(transcript, ReplyKind.NoGrade);
+            Assert.AreEqual(2, dialogue.Student, "stays for another try");
+        }
+
+        [Test]
+        public void UndoAsksForTheSameStudentAgain()
+        {
+            Say("Καραγιάννη επτά");
+            Expect("Αναίρεση.", ReplyKind.Undo, 2);
+            Expect("οκτώ", ReplyKind.Graded, 2, 8);
+            Say("Undo");
+            Assert.AreEqual(-1, dialogue.Hear("undo", Names, Ids).Student, "the change before that belongs to somebody else");
+        }
+
+        [Test]
+        public void Commands()
+        {
+            Say("Καραγιάννη");
+            Expect("Άκυρο", ReplyKind.Cancelled);
+            Assert.AreEqual(-1, dialogue.Student);
+            Say("Παπαδόπουλος");
+            Expect("όχι", ReplyKind.Cancelled);
+            Assert.IsFalse(dialogue.IsChoosing);
+            Expect("Αποθήκευση", ReplyKind.Save);
+            Expect("Stop.", ReplyKind.Stop);
+        }
+
+        [TestCase("")]
+        [TestCase(" ... ")]
+        [TestCase("[μουσική]")]
+        public void SilenceIsIgnored(string transcript) => Expect(transcript, ReplyKind.None);
+
+        [TestCase("Αυτό δεν μου βγάζει νόημα")]
+        [TestCase("thank you very much")]
+        public void ChatterSelectsNobody(string transcript) => Expect(transcript, ReplyKind.NotFound);
+
+        [Test]
+        public void ALoneGradeDoesNotSelectAnybody()
+            => Assert.AreNotEqual(ReplyKind.Selected, Say("επτά").Kind);
+
+        [Test]
+        public void ARoughMatchHasToBeConfirmed()
+        {
+            var reply = Say("Κασταντινίδι"); // several letters off
+            Assert.AreEqual(ReplyKind.Choose, reply.Kind);
+            Expect("ναι", ReplyKind.Selected, 6);
+        }
+    }
+}

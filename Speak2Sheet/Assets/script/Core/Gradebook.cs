@@ -56,6 +56,7 @@ namespace Speak2Sheet
         public int RowCount => table.Rows.Count;
         public int ColumnCount => table.Columns.Count;
         public bool CanUndo => undoStack.Count > 0;
+        public bool HasUnsavedChanges { get; private set; }
 
         /// <summary>Copy of the file as it was when opened, made the first time it is saved.</summary>
         public string BackupPath => Path.Combine(
@@ -118,6 +119,7 @@ namespace Speak2Sheet
             WriteCell(sheetRow, column, value);
             table.Rows[row][column] = value;
             sheet.ForceFormulaRecalculation = true; // averages etc. must not keep their old results
+            HasUnsavedChanges = true;
             return EditOutcome.Applied;
         }
 
@@ -128,6 +130,7 @@ namespace Speak2Sheet
             var change = undoStack.Pop();
             change.RestoreCell();
             table.Rows[change.Row][change.Column] = change.OldValue;
+            HasUnsavedChanges = true;
             return true;
         }
 
@@ -148,6 +151,7 @@ namespace Speak2Sheet
                     backedUp = true;
                 }
                 File.Replace(temp, path, null);
+                HasUnsavedChanges = false;
             }
             finally
             {

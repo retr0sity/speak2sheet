@@ -1,160 +1,163 @@
-// SpeechToTextManager.cs
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.EventSystems;
-using TMPro;
 using System;
-using System.IO;
-using System.Diagnostics;
-using System.Text;
 using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Text.RegularExpressions;
-using Debug = UnityEngine.Debug;
-using System.Linq;
 using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using SimpleFileBrowser;
 using Speak2Sheet;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
+using UnityEngine.UI;
 
-
+/// <summary>
+/// Listens, recognises what was said and carries it out. Hands-free, it keeps listening and notices
+/// by itself when somebody has finished speaking; otherwise a button starts and stops every recording.
+/// </summary>
 public class SpeechToTextManager : MonoBehaviour
 {
-
-    private enum Mode
-    {
-        SelectingEntry,
-        RecordingGrade
-    }
-    [Header("UI References")]
-    [SerializeField] private Button recordButton;
-    [SerializeField] private TMP_Text recordButtonText;
-    [SerializeField] private TMP_Text statusText;
-
-    [Header("Recording Settings")]
-    [SerializeField] private int sampleRate = 16000;
-    [SerializeField] private int maxDurationSec = 60;
-
-    [Header("Excel Integration")]
     [SerializeField] private ExcelLoader excelLoader;
+    [SerializeField] private VoicePanel panel;
+    [SerializeField] private SettingsPanel settings;
+    [SerializeField] private UnsavedDialog unsavedDialog;
+    [SerializeField] private Sounds sounds;
+    [SerializeField] private int maxDurationSec = 60;
+    [Tooltip("Hands-free listening stops after this long without speech")]
+    [SerializeField] private int maxSilenceSec = 600;
 
-    [Header("UI References (new)")]
-    [SerializeField] private GameObject resultsPanel;        // parent panel for the scroll-view
-    [SerializeField] private RectTransform resultsContent;   // content under a ScrollRect
-    [SerializeField] private GameObject resultItemPrefab;    // a Button + TMP_Text for each candidate
+    [Header("Settings")]
+    [SerializeField] private Toggle handsFreeToggle;
+    [SerializeField] private Toggle soundsToggle;
+    [SerializeField] private Button selectModelButton;
+    [SerializeField] private TMP_Text modelPathText;
+    [SerializeField] private SegmentedControl speechLanguages; // in the order of SpeechLanguages
 
-    [Header("Model Selection (optional)")]
-    [SerializeField] private Button selectModelButton;     // “Choose Model…” button
-    [SerializeField] private TMP_Text modelPathText;       // displays current model path
-
-    [Header("Speech Language")]
-    [SerializeField] private TMP_Dropdown speechLanguageDropdown;
-
-    [Header("Localized Messages")]
-    [SerializeField] private LocalizedString transcribingMessage;
-    [SerializeField] private LocalizedString selectMessage;
-
-
-    // Languages the number words and name matching support, as Whisper codes. Greek is the default.
+    // Languages the number words and name matching support. Greek is the default.
     private static readonly string[] SpeechLanguages = { "el", "en" };
-    private static readonly List<string> SpeechLanguageNames = new List<string> { "Ελληνικά", "English" };
     private const string SpeechLanguageKey = "SpeechLanguage";
     private int speechLanguage;
 
-    private string whisperExePath;
-    private string modelBinPath;
+    private string modelPath;
+    private Task<SpeechEngine> engine; // loading or loaded
 
-    private bool isRecording;
-    private float recordingStarted;
-    private AudioClip clip;
-    private CancellationTokenSource cts;
-    private Mode currentMode = Mode.SelectingEntry;
-    private int selectedRowIndex = -1;
-    private string currentStatusKey = "Idle"; // or "Listening", etc.
+    private readonly MicrophoneFeed microphone = new MicrophoneFeed(SpeechEngine.SampleRate);
+    private readonly SpeechSegmenter segmenter = new SpeechSegmenter(SpeechEngine.SampleRate);
+    private readonly List<float> recording = new List<float>(); // when not hands-free
+    private readonly Queue<float[]> utterances = new Queue<float[]>();
+    private bool isListening, isRecognising;
+    private float lastHeard; // or when the recording started
+    private int fileNumber;  // tells results for a file that was closed meanwhile
 
+    private readonly GradingDialogue dialogue = new GradingDialogue();
 
-
+    // The message on screen, kept so that it can be shown again in another language
+    private (string key, object[] args, bool isError) status = ("idle", new object[0], false);
 
     private void Awake()
     {
-        InitializeWhisperPaths();
-        if (File.Exists(SavedSettings.ModelPath)) modelBinPath = SavedSettings.ModelPath;
+        modelPath = FindModel();
+        LoadEngine();
     }
 
     private void Start()
     {
-        LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
-        selectMessage.StringChanged += OnSelectStringChanged;
-
-        recordButton.onClick.AddListener(OnRecordButtonClicked);
-        // hide result list at start
-        resultsPanel.SetActive(false);
-        UpdateUI();
-        // show default model path
-        modelPathText.text = Path.GetFileName(modelBinPath);
-
-        // wire up the user-override button
+        panel.RecordClicked += OnRecordButtonClicked;
+        modelPathText.text = Path.GetFileNameWithoutExtension(modelPath);
         selectModelButton.onClick.AddListener(OnSelectModelClicked);
+
+        handsFreeToggle.SetIsOnWithoutNotify(SavedSettings.HandsFree);
+        handsFreeToggle.onValueChanged.AddListener(OnHandsFreeChanged);
+        soundsToggle.SetIsOnWithoutNotify(SavedSettings.Sounds);
+        soundsToggle.onValueChanged.AddListener(on => SavedSettings.Sounds = on);
+
         speechLanguage = Mathf.Max(0, Array.IndexOf(SpeechLanguages, PlayerPrefs.GetString(SpeechLanguageKey, SpeechLanguages[0])));
-        speechLanguageDropdown.ClearOptions();
-        speechLanguageDropdown.AddOptions(SpeechLanguageNames);
-        speechLanguageDropdown.SetValueWithoutNotify(speechLanguage);
-        speechLanguageDropdown.onValueChanged.AddListener(OnSpeechLanguageChanged);
+        speechLanguages.Show(speechLanguage);
+        speechLanguages.Changed += OnSpeechLanguageChanged;
 
         excelLoader.Failed += ShowError;
         excelLoader.Loaded += OnGradebookLoaded;
-        excelLoader.Noticed += ShowNotice;
+        excelLoader.Noticed += ShowStatus;
+        LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+        ShowPrompt();
+        ShowStatus("idle");
     }
-    
+
+    private void OnDestroy()
+    {
+        fileNumber++;
+        microphone.Stop();
+        UnloadEngine();
+        if (excelLoader != null)
+        {
+            excelLoader.Failed -= ShowError;
+            excelLoader.Loaded -= OnGradebookLoaded;
+            excelLoader.Noticed -= ShowStatus;
+        }
+        LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+    }
+
     private void Update()
     {
-        // Unity stops the microphone at the limit by itself; without this the recording would be lost.
-        if (isRecording && Time.realtimeSinceStartup - recordingStarted >= maxDurationSec)
-            StopRecording();
-
-        if (Input.GetKeyDown(KeyCode.Space) && !FileBrowser.IsOpen && !IsTyping())
+        if (microphone.IsRunning) Listen(microphone.Read());
+        else if (isListening && Time.realtimeSinceStartup - lastHeard > 1)
         {
-            OnRecordButtonClicked();
+            StopListening();
+            ShowError("mic_missing"); // unplugged
         }
+
+        if (!isRecognising && utterances.Count > 0) _ = RecogniseAsync(utterances.Dequeue());
+
+        if (Input.GetKeyDown(KeyCode.Space) && !IsBusyElsewhere()) OnRecordButtonClicked();
     }
 
-    // A student picked in the previous file must not receive a grade in this one.
-    private void OnGradebookLoaded()
+    /// <summary>While a window is open or a cell is edited, neither the Space key nor speech is meant for grading.</summary>
+    private bool IsBusyElsewhere()
     {
-        cts?.Cancel();
-        currentMode = Mode.SelectingEntry;
-        selectedRowIndex = -1;
-        foreach (Transform child in resultsContent)
-            Destroy(child.gameObject);
-        resultsPanel.SetActive(false);
-    }
-
-    private static bool IsTyping()
-    {
+        if (FileBrowser.IsOpen || settings.IsOpen || unsavedDialog.IsOpen) return true;
         var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
         return selected != null && selected.TryGetComponent(out TMP_InputField field) && field.isFocused;
     }
 
-    private void OnSelectStringChanged(string localized)
+    // --- Messages ---
+
+    private void ShowStatus(string key, params object[] args) => SetStatus(key, args, false);
+
+    private void ShowError(string key, string arg = null)
     {
-        if (currentStatusKey == "select") statusText.text = localized;
+        Debug.LogWarning($"[Speech] {key}");
+        SetStatus(key, arg == null ? new object[0] : new object[] { arg }, true);
+        sounds.Problem();
     }
 
-    private string L(string key)
+    private void SetStatus(string key, object[] args, bool isError)
     {
-        var table = LocalizationSettings.StringDatabase.GetTable("SpeechToTextUI");
-        if (table != null && table.GetEntry(key) != null)
-            return table.GetEntry(key).GetLocalizedString();
-        return key; // fallback
+        status = (key, args, isError);
+        panel.ShowStatus(Texts.Get(key, args), isError);
     }
 
-    private void OnLocaleChanged(Locale newLocale)
+    /// <summary>Tells the user what to say next.</summary>
+    private void ShowPrompt()
     {
-        UpdateUI(); // Will refresh status & button text based on new language
+        if (!excelLoader.IsLoaded)
+            panel.ShowPrompt(Texts.Get("prompt_open"), Texts.Get("hint_open"), -1);
+        else if (dialogue.Student >= 0)
+            panel.ShowPrompt(excelLoader.GetCellValue(RowOf(dialogue.Student), excelLoader.NameColumnIndex), Texts.Get("hint_grade"), 1);
+        else if (dialogue.IsChoosing)
+            panel.ShowPrompt(Texts.Get("prompt_choose"), Texts.Get("hint_choose"), 0);
+        else
+            panel.ShowPrompt(Texts.Get("prompt_student"), Texts.Get("hint_student"), 0);
     }
 
+    private void OnLocaleChanged(Locale locale)
+    {
+        ShowPrompt();
+        SetStatus(status.key, status.args, status.isError);
+    }
+
+    // --- Settings ---
 
     private void OnSpeechLanguageChanged(int index)
     {
@@ -162,483 +165,274 @@ public class SpeechToTextManager : MonoBehaviour
         PlayerPrefs.SetString(SpeechLanguageKey, SpeechLanguages[index]);
     }
 
+    private void OnHandsFreeChanged(bool on)
+    {
+        SavedSettings.HandsFree = on;
+        StopListening();
+    }
+
     private void OnSelectModelClicked()
-    {
-        // ensure only .bin model files are shown
-        FileBrowser.SetFilters(true, new FileBrowser.Filter("Whisper Models", ".bin"));
-        FileBrowser.SetDefaultFilter(".bin");
+        => FilePicker.Open("pick_model", "GGUF", new[] { ".gguf" }, path =>
+        {
+            if (!File.Exists(path)) return;
+            modelPath = path;
+            SavedSettings.ModelPath = modelPath;
+            modelPathText.text = Path.GetFileNameWithoutExtension(modelPath);
+            LoadEngine();
+        });
 
-        FileBrowser.ShowLoadDialog(
-            paths =>
-            {
-                string chosen = paths[0];
-                if (File.Exists(chosen))
-                {
-                    modelBinPath = chosen;
-                    SavedSettings.ModelPath = chosen;
-                    modelPathText.text = Path.GetFileName(chosen);
-                    Debug.Log($"[Whisper] User selected model: {chosen}");
-                }
-            },
-            () => Debug.Log("[Whisper] Model selection canceled"),
-            FileBrowser.PickMode.Files,
-            false,
-            null,
-            null,
-            "Select Whisper Model",
-            "Use"
-        );
+    /// <summary>The model chosen in the settings, or else the one that comes with the app.</summary>
+    private static string FindModel()
+    {
+        string chosen = SavedSettings.ModelPath;
+        if (chosen.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase) && File.Exists(chosen)) return chosen;
+
+        string folder = Path.Combine(Application.streamingAssetsPath, "models");
+        return Directory.Exists(folder) ? Directory.GetFiles(folder, "*.gguf").FirstOrDefault() ?? "" : "";
     }
 
-
-
-    private void InitializeWhisperPaths()
+    /// <summary>Loads the model in the background, so that the first recording does not wait for it.</summary>
+    private void LoadEngine()
     {
-        string fileName = (Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.WindowsEditor)
-            ? "whisper.exe"
-            : "whisper-cli";
+        UnloadEngine();
+        if (!File.Exists(modelPath)) return;
 
-        var matches = Directory.GetFiles(Application.streamingAssetsPath, fileName, SearchOption.AllDirectories);
-        if (matches.Length == 0)
-        {
-            Debug.LogError($"[Whisper] Binary not found: {fileName}");
-            return;
-        }
-
-        string src = matches[0];
-        string dest = Path.Combine(Application.persistentDataPath, fileName);
-        if (!File.Exists(dest))
-        {
-            File.Copy(src, dest, true);
-#if UNITY_STANDALONE_LINUX || UNITY_EDITOR_LINUX
-            try
-            {
-                var chmod = new ProcessStartInfo
-                {
-                    FileName = "/bin/chmod",
-                    Arguments = $"+x \"{dest}\"",
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                };
-                Process.Start(chmod).WaitForExit();
-            }
-            catch (Exception e)
-            {
-                Debug.LogError($"[Whisper] chmod failed: {e}");
-            }
-#endif
-        }
-        whisperExePath = dest;
-
-        string modelsDir = Path.Combine(Application.streamingAssetsPath, "models");
-        if (!Directory.Exists(modelsDir))
-        {
-            Debug.LogError($"[Whisper] Models folder not found: {modelsDir}");
-            return;
-        }
-
-        var bins = Directory.GetFiles(modelsDir, "*.bin", SearchOption.AllDirectories);
-        if (bins.Length == 0)
-        {
-            Debug.LogError($"[Whisper] No .bin found in {modelsDir}");
-            return;
-        }
-        modelBinPath = bins[0];
+        bool windows = Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.WindowsEditor;
+        string library = Path.Combine(Application.streamingAssetsPath, windows ? "win" : "linux");
+        string model = modelPath;
+        engine = Task.Run(() => new SpeechEngine(library, model));
     }
 
-    private void UpdateUI()
+    private void UnloadEngine()
     {
-        recordButtonText.text = isRecording ? L("stop") : L("start");
-        statusText.text = isRecording ? L("listening") : L("idle");
+        engine?.ContinueWith(loaded => loaded.Result.Dispose(), TaskContinuationOptions.OnlyOnRanToCompletion);
+        engine = null;
+    }
+
+    // --- Listening ---
+
+    // A student picked in the previous file must not receive a grade in this one.
+    private void OnGradebookLoaded()
+    {
+        fileNumber++;
+        StopListening();
+        utterances.Clear();
+        dialogue.Reset();
+        ShowDialogue();
+
+        // Opening a gradebook is the wish to grade it. Not before the columns are right, though.
+        if (SavedSettings.HandsFree && excelLoader.HasKnownColumns && ListeningProblem() == null) StartListening();
     }
 
     private void OnRecordButtonClicked()
     {
-        if (isRecording) StopRecording();
-        else StartRecording();
+        if (!excelLoader.IsLoaded) excelLoader.Open();
+        else if (!isListening) TryStartListening();
+        else if (SavedSettings.HandsFree)
+        {
+            StopListening();
+            ShowStatus("paused");
+        }
+        else FinishRecording();
     }
 
-    private void StartRecording()
+    private void TryStartListening()
     {
-        string problem = !excelLoader.IsLoaded ? "no_file"
-            : string.IsNullOrEmpty(whisperExePath) ? "whisper_missing"
-            : !File.Exists(modelBinPath) ? "model_missing"
+        string problem = ListeningProblem();
+        if (problem != null) ShowError(problem);
+        else
+        {
+            StartListening();
+            ShowStatus("listening");
+        }
+    }
+
+    private string ListeningProblem()
+        => engine == null ? "model_missing"
+            : engine.IsFaulted ? EngineProblem(engine.Exception.InnerException)
+            : !MicrophoneFeed.IsAvailable ? "mic_missing"
             : null;
-        if (problem != null)
+
+    private void StartListening()
+    {
+        segmenter.Reset();
+        recording.Clear();
+        microphone.Start();
+        lastHeard = Time.realtimeSinceStartup;
+        isListening = true;
+        panel.SetListening(true);
+    }
+
+    private void StopListening()
+    {
+        microphone.Stop();
+        isListening = false;
+        panel.SetListening(false);
+    }
+
+    private void Listen(float[] samples)
+    {
+        if (samples.Length == 0) return;
+
+        float loudness = (float)SpeechDetector.Level(samples, 0, samples.Length);
+        panel.Level = Mathf.Clamp01(Mathf.Sqrt(loudness) * 2); // the root makes quiet speech visible too
+
+        float seconds = Time.realtimeSinceStartup - lastHeard;
+        if (!SavedSettings.HandsFree)
         {
-            ShowError(problem);
+            recording.AddRange(samples);
+            panel.ShowStatus($"{Texts.Get("listening")}  {(int)seconds / 60}:{(int)seconds % 60:00}", false);
+            if (seconds >= maxDurationSec) FinishRecording();
             return;
         }
 
-        if (Microphone.devices.Length == 0)
+        if (IsBusyElsewhere())
         {
-            ShowError("mic_missing");
-            return;
-        }
-        clip = Microphone.Start(null, false, maxDurationSec, sampleRate);
-        recordingStarted = Time.realtimeSinceStartup;
-        isRecording = true;
-        UpdateUI();
-    }
-
-    private void StopRecording()
-    {
-        // Update first, so that a message set below stays visible
-        isRecording = false;
-        UpdateUI();
-
-        // The position is 0 again once Unity has stopped at the limit; the clip is full then.
-        int pos = Microphone.IsRecording(null) ? Microphone.GetPosition(null) : clip.samples;
-        Microphone.End(null);
-
-        if (pos <= 0)
-        {
-            ShowError("no_audio");
+            segmenter.Reset();
             return;
         }
 
-        float[] raw = new float[pos * clip.channels];
-        clip.GetData(raw, 0);
-        float[] mono = raw;
-        if (clip.channels > 1)
+        foreach (var utterance in segmenter.Add(samples)) utterances.Enqueue(utterance);
+        if (segmenter.IsSpeaking) lastHeard = Time.realtimeSinceStartup;
+        else if (seconds >= maxSilenceSec)
         {
-            mono = new float[pos];
-            for (int i = 0; i < pos; i++)
-            {
-                float sum = 0;
-                for (int ch = 0; ch < clip.channels; ch++)
-                    sum += raw[i * clip.channels + ch];
-                mono[i] = sum / clip.channels;
-            }
-        }
-
-        if (!SpeechDetector.HasSpeech(mono, sampleRate))
-        {
-            ShowError("no_audio");
-            return;
-        }
-
-        string wavPath = Path.Combine(Application.persistentDataPath, "recording.wav");
-        statusText.text = L("saving");
-        Task.Run(() => WriteWavFile(wavPath, mono, 1, sampleRate))
-            .ContinueWith(_ => _ = TranscribeAsync(wavPath), TaskScheduler.FromCurrentSynchronizationContext());
-    }
-
-    private static void WriteWavFile(string filepath, float[] samples, int channels, int sampleRate)
-    {
-        byte[] bytes = ConvertSamplesToWav(samples, channels, sampleRate);
-        File.WriteAllBytes(filepath, bytes);
-    }
-
-    private static byte[] ConvertSamplesToWav(float[] samples, int channels, int sampleRate)
-    {
-        using (var ms = new MemoryStream())
-        using (var bw = new BinaryWriter(ms, Encoding.UTF8))
-        {
-            int dataSize = samples.Length * 2;
-            bw.Write(Encoding.ASCII.GetBytes("RIFF"));
-            bw.Write(36 + dataSize);
-            bw.Write(Encoding.ASCII.GetBytes("WAVE"));
-            bw.Write(Encoding.ASCII.GetBytes("fmt "));
-            bw.Write(16);
-            bw.Write((short)1);
-            bw.Write((short)channels);
-            bw.Write(sampleRate);
-            bw.Write(sampleRate * channels * 2);
-            bw.Write((short)(channels * 2));
-            bw.Write((short)16);
-            bw.Write(Encoding.ASCII.GetBytes("data"));
-            bw.Write(dataSize);
-            foreach (var f in samples)
-            {
-                short v = (short)(Mathf.Clamp(f, -1f, 1f) * short.MaxValue);
-                bw.Write(v);
-            }
-            bw.Flush();
-            return ms.ToArray();
+            StopListening();
+            ShowStatus("paused");
         }
     }
 
-    private async Task TranscribeAsync(string wavPath)
-{
-    cts?.Cancel();
-    cts = new CancellationTokenSource();
-    currentStatusKey = "Transcribing...";
-    transcribingMessage.StringChanged += value =>
+    private void FinishRecording()
     {
-        if (currentStatusKey == "Transcribing...")
-            statusText.text = value;
-    };
-    transcribingMessage.RefreshString();
+        StopListening();
+        var samples = recording.ToArray();
+        if (SpeechDetector.HasSpeech(samples, SpeechEngine.SampleRate)) utterances.Enqueue(samples);
+        else ShowError("no_audio");
+    }
 
-    try
+    // --- Recognition ---
+
+    private async Task RecogniseAsync(float[] samples)
     {
-        string output = await RunWhisperProcessAsync(wavPath, cts.Token);
-        var lines = new List<string>();
-        foreach (string line in output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
-        {
-            var m = Regex.Match(line, @"^\[\d{2}:\d{2}:\d{2}\.\d+\s*-->\s*\d{2}:\d{2}:\d{2}\.\d+\]\s*(.+)$");
-            if (m.Success) lines.Add(m.Groups[1].Value.Trim());
-        }
-        string clean = string.Join(" ", lines);
-        statusText.text = L("done");
-        Debug.Log($"[Whisper] {clean}");
-        ProcessTranscript(clean);
-    }
-    catch (OperationCanceledException)
-    {
-        statusText.text = L("cancel");
-        currentStatusKey = "Idle";
-    }
-    catch (Exception e)
-    {
-        Debug.LogException(e);
-        ShowError("transcription_failed");
-        currentStatusKey = "Idle";
-    }
-    finally
-    {
-        // ---- DELETE TEMP FILE ----
+        int file = fileNumber;
+        isRecognising = true;
+        panel.SetBusy(true);
         try
         {
-            if (File.Exists(wavPath))
-                File.Delete(wavPath);
+            string language = SpeechLanguages[speechLanguage];
+            var speech = await engine;
+            string transcript = await Task.Run(() => speech.Transcribe(samples, language));
+            if (file == fileNumber) Carry(transcript);
         }
-        catch (Exception ex)
+        catch (Exception e)
         {
-            Debug.LogWarning($"Could not delete temp WAV: {ex.Message}");
-        }
-    }
-}
-
-    private Task<string> RunWhisperProcessAsync(string filePath, CancellationToken token)
-    {
-        return Task.Run(() =>
-        {
-            string modelArg = modelBinPath.Replace("\\", "/");
-            string fileArg = filePath.Replace("\\", "/");
-            int threads = Mathf.Clamp(Environment.ProcessorCount, 1, 16); // Whisper itself only uses 4
-            string args = $"-m \"{modelArg}\" -t {threads} -f \"{fileArg}\" -l {SpeechLanguages[speechLanguage]}";
-            Debug.Log($"[Whisper] Executing: {whisperExePath} {args}");
-            var psi = new ProcessStartInfo
+            if (file == fileNumber)
             {
-                FileName = whisperExePath,
-                Arguments = args,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                StandardOutputEncoding = Encoding.UTF8,
-                StandardErrorEncoding = Encoding.UTF8
-            };
-            var sb = new StringBuilder();
-            string lastError = "";
-            using (var proc = new Process { StartInfo = psi, EnableRaisingEvents = true })
-            {
-                proc.OutputDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) lock (sb) sb.AppendLine(e.Data); };
-                proc.ErrorDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) lastError = e.Data; };
-                proc.Start();
-                proc.BeginOutputReadLine();
-                proc.BeginErrorReadLine();
-                while (!proc.WaitForExit(100))
-                {
-                    if (token.IsCancellationRequested)
-                    {
-                        proc.Kill();
-                        token.ThrowIfCancellationRequested();
-                    }
-                }
-                proc.WaitForExit(); // also waits for the redirected output to be fully read
-                if (proc.ExitCode != 0)
-                    throw new InvalidOperationException(lastError);
-                return sb.ToString();
+                StopListening();
+                ShowError(EngineProblem(e));
             }
-        }, token);
-    }
-
-    private void ProcessTranscript(string transcript)
-    {
-        currentStatusKey = "Idle";
-
-        transcript = TextNormalizer.RemoveAnnotations(transcript);
-        if (!transcript.Any(char.IsLetterOrDigit))
-        {
-            ShowError("no_audio");
-            return;
         }
-
-        if (currentMode == Mode.SelectingEntry)
-            HandleSelectionTranscript(transcript);
-        else
-            HandleGradeTranscript(transcript);
-    }
-
-    private void HandleSelectionTranscript(string transcript)
-    {
-        // 1) strip all punctuation except dot & whitespace, uppercase:
-        var clean = Regex
-            .Replace(transcript, @"[^\p{L}\p{N}\s\.]", " ")
-            .Trim()
-            .ToUpperInvariant();
-
-        // 2) extract any digits or number-words from the cleaned string:
-        var idQuery = SpokenNumbers.ExtractIdDigits(transcript);
-        List<int> matches;
-
-        if (!string.IsNullOrEmpty(idQuery))
-            matches = excelLoader.FindRowsById(idQuery);
-        else
-            matches = excelLoader.FindRowsByName(clean);
-
-
-
-        if (matches.Count == 0)
+        finally
         {
-            ShowError("no_results", clean);
-            return;
-        }
-
-        // populate the scroll view
-        // Clear out old items
-        foreach (Transform t in resultsContent)
-            Destroy(t.gameObject);
-
-        // Log how many we found
-        Debug.Log($"[Results] Found {matches.Count} candidate rows");
-
-        // For each match…
-        foreach (var row in matches)
-        {
-            // Instantiate as a child with local transform reset
-            var go = Instantiate(resultItemPrefab, resultsContent, false);
-            go.SetActive(true);
-            var entry = go.GetComponent<ResultEntry>();
-            entry.RowIndex = row;
-
-            // Fill in the text
-            var txt = go.GetComponentInChildren<TMP_Text>();
-            string id = excelLoader.GetCellValue(row, excelLoader.IdColumnIndex);
-            string name = excelLoader.GetCellValue(row, excelLoader.NameColumnIndex);
-            txt.text = $"{id} – {name}";
-
-            // Hook up the button (clear old listeners first)
-            var btn = go.GetComponent<Button>();
-            btn.onClick.RemoveAllListeners();
-            btn.onClick.AddListener(() => OnMatchSelected(row));
-        }
-
-        resultsPanel.SetActive(true);
-        currentStatusKey = "select";
-        selectMessage.RefreshString();
-    }
-
-    /// <summary>
-/// Fuzzy‐searches only the first word (surname) in the name column.
-/// </summary>
-        
-
-
-    private void OnMatchSelected(int rowIndex)
-{
-    selectedRowIndex = rowIndex;
-    // …do NOT hide the panel any more!
-
-    // highlight the chosen one, lock the rest
-    foreach (Transform child in resultsContent)
-    {
-        var entry = child.GetComponent<ResultEntry>();
-        var btn   = child.GetComponent<Button>();
-        if (entry.RowIndex == rowIndex)
-        {
-            // highlight
-            btn.image.color       = Color.yellow;
-            btn.interactable      = true;
-        }
-        else
-        {
-            // lock out
-            btn.interactable      = false;
+            isRecognising = false;
+            if (panel != null) panel.SetBusy(false);
         }
     }
 
-    // switch to grade‐recording mode
-    currentMode = Mode.RecordingGrade;
-    StartRecording();
-}
-
-
-
-    private void HandleGradeTranscript(string transcript)
+    private static string EngineProblem(Exception e)
     {
-        if (!SpokenNumbers.TryParseGrade(transcript, out decimal value))
+        Debug.LogException(e);
+        return e is DllNotFoundException ? "engine_missing" : "transcription_failed";
+    }
+
+    // --- Grading ---
+
+    private int RowOf(int student) => student + excelLoader.StartRowIndex;
+
+    /// <summary>Carries out what was said.</summary>
+    private void Carry(string transcript)
+        => Carry(dialogue.Hear(transcript, excelLoader.StudentNames, excelLoader.StudentIds));
+
+    private void Carry(Reply reply)
+    {
+        switch (reply.Kind)
         {
-            statusText.text = L("tryagain");
-            // stay in RecordingGrade so the next Record click will try again
-            return;
+            case ReplyKind.None:
+                if (!SavedSettings.HandsFree) ShowError("no_audio");
+                return;
+            case ReplyKind.NoGrade:
+                ShowError("tryagain");
+                break;
+            case ReplyKind.NotFound:
+                ShowError("no_results", reply.Heard);
+                return;
+            case ReplyKind.Choose:
+                ShowDialogue();
+                ShowCandidates(reply.Candidates);
+                ShowStatus("heard", reply.Heard);
+                sounds.Selected();
+                return;
+            case ReplyKind.Selected:
+                ShowDialogue();
+                ShowStatus(isListening ? "listening" : "idle");
+                sounds.Selected();
+                break;
+            case ReplyKind.Graded:
+                WriteGrade(RowOf(reply.Student), reply.Grade);
+                return;
+            case ReplyKind.Undo:
+                bool undone = excelLoader.Undo();
+                ShowDialogue();
+                ShowStatus(undone ? "undone" : "nothing_to_undo");
+                sounds.Selected();
+                break;
+            case ReplyKind.Cancelled:
+                ShowDialogue();
+                ShowStatus("cancel");
+                sounds.Selected();
+                return;
+            case ReplyKind.Save:
+                excelLoader.SaveNow();
+                return;
+            case ReplyKind.Stop:
+                StopListening();
+                ShowStatus("paused");
+                return;
         }
 
+        // The grade comes next: without hands-free listening, at least save the click for it
+        if (dialogue.Student >= 0 && !isListening && !SavedSettings.HandsFree && reply.Kind != ReplyKind.NoGrade) TryStartListening();
+    }
+
+    private void ShowDialogue()
+    {
+        panel.ClearResults();
+        excelLoader.SelectRow(dialogue.Student >= 0 ? RowOf(dialogue.Student) : -1);
+        ShowPrompt();
+    }
+
+    private void ShowCandidates(List<int> students)
+    {
+        foreach (int student in students)
+            panel.AddResult(student,
+                excelLoader.GetCellValue(RowOf(student), excelLoader.NameColumnIndex),
+                excelLoader.GetCellValue(RowOf(student), excelLoader.IdColumnIndex),
+                excelLoader.GetCellValue(RowOf(student), excelLoader.GradeColumnIndex),
+                picked => Carry(dialogue.Pick(picked)));
+    }
+
+    private void WriteGrade(int row, decimal value)
+    {
+        string name = excelLoader.GetCellValue(row, excelLoader.NameColumnIndex);
+        string before = excelLoader.GetCellValue(row, excelLoader.GradeColumnIndex);
         string grade = value.ToString("0.##", CultureInfo.InvariantCulture);
-        int gradedRow = selectedRowIndex;
-        // un‐highlight & re‐enable all entries
-        foreach (Transform child in resultsContent)
-        {
-            var btn = child.GetComponent<Button>();
-            btn.image.color = Color.white;
-            btn.interactable = true;
-        }
 
-        // reset selection state
-        currentMode = Mode.SelectingEntry;
-        selectedRowIndex = -1;
+        ShowDialogue();
+        if (before == "" || before == grade) ShowStatus("wrote", name, grade);
+        else ShowStatus("rewrote", name, grade, before);
 
-        statusText.text = $"{L("wrote")} {grade}";
-        excelLoader.UpdateCell(gradedRow, excelLoader.GradeColumnIndex, grade); // may replace the status with an error
-
-        foreach (Transform child in resultsContent)
-            Destroy(child.gameObject);
+        // May replace the message with an error, for example when saving fails
+        if (!excelLoader.UpdateCell(row, excelLoader.GradeColumnIndex, grade)) return;
+        excelLoader.ShowGrade(row);
+        if (!status.isError) sounds.Written();
     }
-
-
-    private void ShowNotice(string key, object[] args) => statusText.text = string.Format(L(key), args);
-
-    private void ShowError(string key, string arg = null)
-    {
-        string message;
-
-        var stringTable = LocalizationSettings.StringDatabase.GetTable("SpeechToTextUI");
-        if (stringTable != null && stringTable.GetEntry(key) != null)
-        {
-            var entry = stringTable.GetEntry(key);
-            message = LocalizationSettings.StringDatabase.GetLocalizedString("SpeechToTextUI", key);
-
-            if (!string.IsNullOrEmpty(arg))
-                message = string.Format(message, arg);
-        }
-        else
-        {
-            // fallback if key is missing
-            message = !string.IsNullOrEmpty(arg) ? arg : key;
-        }
-
-        Debug.LogError(message);
-        statusText.text = $"{GetLocalized("error")}: {message}";
-    }
-    private string GetLocalized(string key)
-    {
-        return LocalizationSettings.StringDatabase.GetLocalizedString("SpeechToTextUI", key);
-    }
-
-    private void OnDestroy()
-    {
-        if (excelLoader != null)
-        {
-            excelLoader.Failed -= ShowError;
-            excelLoader.Loaded -= OnGradebookLoaded;
-            excelLoader.Noticed -= ShowNotice;
-        }
-        LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
-        transcribingMessage.StringChanged -= value => statusText.text = value;
-        selectMessage.StringChanged -= OnSelectStringChanged;
-    }
-
 }

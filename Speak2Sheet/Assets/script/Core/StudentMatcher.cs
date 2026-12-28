@@ -5,16 +5,75 @@ using System.Text.RegularExpressions;
 
 namespace Speak2Sheet
 {
+    /// <summary>Students that fit what was said, best first.</summary>
+    public sealed class Matches
+    {
+        public readonly List<int> All;
+
+        /// <summary>Those that differ only slightly from what was said.</summary>
+        public readonly List<int> Close;
+
+        /// <summary>The one student it must be, if there is no reasonable doubt.</summary>
+        public readonly int? Clear;
+
+        public Matches(List<int> all, List<int> close, int? clear)
+        {
+            All = all;
+            Close = close;
+            Clear = clear;
+        }
+
+        /// <summary>Only the matches among these students, or all of them if none is.</summary>
+        public Matches Among(IReadOnlyCollection<int> students)
+        {
+            var all = All.Where(students.Contains).ToList();
+            if (all.Count == 0) return this;
+            var close = Close.Where(students.Contains).ToList();
+            return new Matches(all, close, close.Count == 1 ? close[0] : Clear.HasValue && all.Contains(Clear.Value) ? Clear : null);
+        }
+    }
+
     /// <summary>Finds students by a spoken name or ID. Results are candidate indices, best match first.</summary>
     public static class StudentMatcher
     {
+        // Distances per word of a name: one letter or one sound off still counts as close
+        private const int CloseWord = 3;
+        private const int ClearLead = 2;
+        private const int ShortestClearId = 3;
+
+        /// <summary>Like <see cref="FindByName"/>, and tells whether somebody is clearly meant.</summary>
+        public static Matches LookUpName(IReadOnlyList<string> names, string query)
+        {
+            var words = QueryWords(query);
+            if (words.Count == 0) return new Matches(new List<int>(), new List<int>(), null);
+
+            var distances = names.Select(name => NameDistance(Words(name), words)).ToList();
+            var all = Rank(distances);
+            var close = words.Sum(w => w.Length) < 4
+                ? new List<int>()
+                : all.Where(i => distances[i] <= CloseWord * words.Count).ToList();
+            bool clear = close.Count > 0 && (all.Count == 1 || distances[all[1]] - distances[all[0]] >= ClearLead);
+            return new Matches(all, close, clear ? close[0] : (int?)null);
+        }
+
+        /// <summary>Like <see cref="FindById"/>, and tells whether somebody is clearly meant.</summary>
+        public static Matches LookUpId(IReadOnlyList<string> ids, string query)
+        {
+            string wanted = Digits(query);
+            var all = FindById(ids, query);
+            var exact = all.Where(i => Digits(ids[i]) == wanted).ToList();
+            var close = wanted.Length < ShortestClearId ? exact : all.Where(i => Digits(ids[i]).Contains(wanted)).ToList();
+            int? clear = exact.Count == 1 ? exact[0] : close.Count == 1 ? close[0] : (int?)null;
+            return new Matches(all, close, clear);
+        }
+
         /// <summary>
         /// Every word of the query must match a different word of the name, in any order,
         /// so a surname, a first name or a full name all work.
         /// </summary>
         public static List<int> FindByName(IReadOnlyList<string> names, string query)
         {
-            var queryWords = Words(query).Where(w => w.Length > 1).ToList();
+            var queryWords = QueryWords(query);
             if (queryWords.Count == 0) return new List<int>();
 
             return Rank(names.Select(name => NameDistance(Words(name), queryWords)));
@@ -101,6 +160,8 @@ namespace Speak2Sheet
             int distance = Levenshtein(word, query);
             return distance <= Math.Ceiling(query.Length * tolerance) ? distance : (int?)null;
         }
+
+        private static List<string> QueryWords(string query) => Words(query).Where(w => w.Length > 1).ToList();
 
         private static List<string> Words(string text)
             => Regex.Split(TextNormalizer.Normalize(text), @"[^\p{L}\p{N}]+").Where(w => w.Length > 0).ToList();
