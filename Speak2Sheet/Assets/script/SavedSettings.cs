@@ -20,6 +20,12 @@ public static class SavedSettings
         set => PlayerPrefs.SetInt("Sounds", value ? 1 : 0);
     }
 
+    public static bool CheckForUpdates
+    {
+        get => PlayerPrefs.GetInt("CheckForUpdates", 1) == 1;
+        set => PlayerPrefs.SetInt("CheckForUpdates", value ? 1 : 0);
+    }
+
     public static Appearance.Look Look
     {
         get => (Appearance.Look)Mathf.Clamp(PlayerPrefs.GetInt("Look", 0), 0, 2);

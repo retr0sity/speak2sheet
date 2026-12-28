@@ -82,3 +82,10 @@ crashlytics-build.properties
 # Speech models are too large for GitHub
 *.gguf
 *.gguf.meta
+
+# Test project outside Unity
+/ci/**/bin/
+/ci/**/obj/
+/results/
+TestResults/
+!/ci/**/*.csproj

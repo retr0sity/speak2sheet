@@ -171,6 +171,15 @@ public class ExcelLoader : MonoBehaviour
         return false;
     }
 
+    /// <summary>Closes the app, unless there are unsaved changes and the user decides to stay.</summary>
+    /// <param name="closing">Called when it is certain.</param>
+    public void CloseApp(Action closing) => AskAboutUnsaved(() =>
+    {
+        quitting = true;
+        closing();
+        Application.Quit();
+    });
+
     private void OnSaveButtonClicked() => SaveNow();
 
     /// <summary>Saves and says so.</summary>
