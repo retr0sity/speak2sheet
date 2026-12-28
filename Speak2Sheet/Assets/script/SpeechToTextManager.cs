@@ -87,6 +87,7 @@ public class SpeechToTextManager : MonoBehaviour
         excelLoader.Failed += ShowError;
         excelLoader.Loaded += OnGradebookLoaded;
         excelLoader.Noticed += ShowStatus;
+        excelLoader.ChangedByHand += dialogue.ChangedByHand;
         LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
         ShowPrompt();
         ShowStatus("idle");
@@ -102,6 +103,7 @@ public class SpeechToTextManager : MonoBehaviour
             excelLoader.Failed -= ShowError;
             excelLoader.Loaded -= OnGradebookLoaded;
             excelLoader.Noticed -= ShowStatus;
+            excelLoader.ChangedByHand -= dialogue.ChangedByHand;
         }
         LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
     }

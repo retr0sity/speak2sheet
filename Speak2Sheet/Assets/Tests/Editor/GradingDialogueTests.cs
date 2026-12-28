@@ -145,6 +145,16 @@ namespace Speak2Sheet.Tests
         }
 
         [Test]
+        public void UndoOfATypedChangeAsksForNobody()
+        {
+            Say("Καραγιάννη επτά");
+            dialogue.ChangedByHand();
+            Expect("Αναίρεση", ReplyKind.Undo);
+            Assert.AreEqual(-1, dialogue.Student);
+            Expect("επόμενος", ReplyKind.Selected, 3);
+        }
+
+        [Test]
         public void Commands()
         {
             Say("Καραγιάννη");
