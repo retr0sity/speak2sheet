@@ -56,6 +56,10 @@ namespace Speak2Sheet
         public static string ExtractIdDigits(string transcript)
             => string.Concat(Read(transcript).Where(i => i.Kind == Kind.Number).Select(i => i.Digits));
 
+        /// <summary>"Student 12", but not "wait two minutes".</summary>
+        public static bool EndsWithNumber(string transcript)
+            => Read(transcript).Where(item => item.Kind != Kind.Separator).Select(item => item.Kind).DefaultIfEmpty(Kind.Other).Last() == Kind.Number;
+
         /// <summary>
         /// Reads a single grade: "επτά κόμμα πέντε", "7,5", "επτά και μισό", "εφτάμισι", "seven point five", "seven and a half".
         /// Fails when there is no number, more than one, or one that is not a valid grade,

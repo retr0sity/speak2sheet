@@ -177,7 +177,9 @@ namespace Speak2Sheet
         private Matches Find(string who, bool hasGrade, string text, IReadOnlyList<string> names, IReadOnlyList<string> ids)
         {
             string digits = SpokenNumbers.ExtractIdDigits(hasGrade ? who : text);
-            if (digits.Length > 0) return Narrow(StudentMatcher.LookUpId(ids, digits));
+            // In a list numbered 1, 2, 3, the number in "wait one minute" would be somebody's ID
+            bool isId = digits.Length >= StudentMatcher.ShortestClearId || digits.Length > 0 && SpokenNumbers.EndsWithNumber(text);
+            if (isId) return Narrow(StudentMatcher.LookUpId(ids, digits));
 
             var byName = Narrow(StudentMatcher.LookUpName(names, who));
             if (byName.All.Count > 0 || !hasGrade) return byName;
