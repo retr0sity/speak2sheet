@@ -5,13 +5,10 @@ using UnityEngine.EventSystems;
 using TMPro;
 using System;
 using System.IO;
-using System.Diagnostics;
-using System.Text;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Text.RegularExpressions;
-using Debug = UnityEngine.Debug;
 using System.Linq;
 using System.Globalization;
 using SimpleFileBrowser;
@@ -34,7 +31,6 @@ public class SpeechToTextManager : MonoBehaviour
     [SerializeField] private TMP_Text statusText;
 
     [Header("Recording Settings")]
-    [SerializeField] private int sampleRate = 16000;
     [SerializeField] private int maxDurationSec = 60;
 
     [Header("Excel Integration")]
@@ -53,18 +49,17 @@ public class SpeechToTextManager : MonoBehaviour
     [SerializeField] private TMP_Dropdown speechLanguageDropdown;
 
     [Header("Localized Messages")]
-    [SerializeField] private LocalizedString transcribingMessage;
     [SerializeField] private LocalizedString selectMessage;
 
 
-    // Languages the number words and name matching support, as Whisper codes. Greek is the default.
+    // Languages the number words and name matching support, as language codes. Greek is the default.
     private static readonly string[] SpeechLanguages = { "el", "en" };
     private static readonly List<string> SpeechLanguageNames = new List<string> { "Ελληνικά", "English" };
     private const string SpeechLanguageKey = "SpeechLanguage";
     private int speechLanguage;
 
-    private string whisperExePath;
-    private string modelBinPath;
+    private string modelPath;
+    private Task<SpeechEngine> engine; // loading or loaded
 
     private bool isRecording;
     private float recordingStarted;
@@ -79,8 +74,8 @@ public class SpeechToTextManager : MonoBehaviour
 
     private void Awake()
     {
-        InitializeWhisperPaths();
-        if (File.Exists(SavedSettings.ModelPath)) modelBinPath = SavedSettings.ModelPath;
+        modelPath = FindModel();
+        LoadEngine();
     }
 
     private void Start()
@@ -93,7 +88,7 @@ public class SpeechToTextManager : MonoBehaviour
         resultsPanel.SetActive(false);
         UpdateUI();
         // show default model path
-        modelPathText.text = Path.GetFileName(modelBinPath);
+        modelPathText.text = Path.GetFileName(modelPath);
 
         // wire up the user-override button
         selectModelButton.onClick.AddListener(OnSelectModelClicked);
@@ -164,86 +159,54 @@ public class SpeechToTextManager : MonoBehaviour
 
     private void OnSelectModelClicked()
     {
-        // ensure only .bin model files are shown
-        FileBrowser.SetFilters(true, new FileBrowser.Filter("Whisper Models", ".bin"));
-        FileBrowser.SetDefaultFilter(".bin");
+        FileBrowser.SetFilters(true, new FileBrowser.Filter("Speech models", ".gguf"));
+        FileBrowser.SetDefaultFilter(".gguf");
 
         FileBrowser.ShowLoadDialog(
             paths =>
             {
-                string chosen = paths[0];
-                if (File.Exists(chosen))
-                {
-                    modelBinPath = chosen;
-                    SavedSettings.ModelPath = chosen;
-                    modelPathText.text = Path.GetFileName(chosen);
-                    Debug.Log($"[Whisper] User selected model: {chosen}");
-                }
+                if (!File.Exists(paths[0])) return;
+                modelPath = paths[0];
+                SavedSettings.ModelPath = modelPath;
+                modelPathText.text = Path.GetFileName(modelPath);
+                LoadEngine();
             },
-            () => Debug.Log("[Whisper] Model selection canceled"),
+            null,
             FileBrowser.PickMode.Files,
             false,
             null,
             null,
-            "Select Whisper Model",
+            "Select Speech Model",
             "Use"
         );
     }
 
-
-
-    private void InitializeWhisperPaths()
+    /// <summary>The model chosen in the settings, or else the one that comes with the app.</summary>
+    private static string FindModel()
     {
-        string fileName = (Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.WindowsEditor)
-            ? "whisper.exe"
-            : "whisper-cli";
+        string chosen = SavedSettings.ModelPath;
+        if (chosen.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase) && File.Exists(chosen)) return chosen;
 
-        var matches = Directory.GetFiles(Application.streamingAssetsPath, fileName, SearchOption.AllDirectories);
-        if (matches.Length == 0)
-        {
-            Debug.LogError($"[Whisper] Binary not found: {fileName}");
-            return;
-        }
+        string folder = Path.Combine(Application.streamingAssetsPath, "models");
+        return Directory.Exists(folder) ? Directory.GetFiles(folder, "*.gguf").FirstOrDefault() ?? "" : "";
+    }
 
-        string src = matches[0];
-        string dest = Path.Combine(Application.persistentDataPath, fileName);
-        if (!File.Exists(dest))
-        {
-            File.Copy(src, dest, true);
-#if UNITY_STANDALONE_LINUX || UNITY_EDITOR_LINUX
-            try
-            {
-                var chmod = new ProcessStartInfo
-                {
-                    FileName = "/bin/chmod",
-                    Arguments = $"+x \"{dest}\"",
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                };
-                Process.Start(chmod).WaitForExit();
-            }
-            catch (Exception e)
-            {
-                Debug.LogError($"[Whisper] chmod failed: {e}");
-            }
-#endif
-        }
-        whisperExePath = dest;
+    /// <summary>Loads the model in the background, so that the first recording does not wait for it.</summary>
+    private void LoadEngine()
+    {
+        UnloadEngine();
+        if (!File.Exists(modelPath)) return;
 
-        string modelsDir = Path.Combine(Application.streamingAssetsPath, "models");
-        if (!Directory.Exists(modelsDir))
-        {
-            Debug.LogError($"[Whisper] Models folder not found: {modelsDir}");
-            return;
-        }
+        bool windows = Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.WindowsEditor;
+        string library = Path.Combine(Application.streamingAssetsPath, windows ? "win" : "linux");
+        string model = modelPath;
+        engine = Task.Run(() => new SpeechEngine(library, model));
+    }
 
-        var bins = Directory.GetFiles(modelsDir, "*.bin", SearchOption.AllDirectories);
-        if (bins.Length == 0)
-        {
-            Debug.LogError($"[Whisper] No .bin found in {modelsDir}");
-            return;
-        }
-        modelBinPath = bins[0];
+    private void UnloadEngine()
+    {
+        engine?.ContinueWith(loaded => loaded.Result.Dispose(), TaskContinuationOptions.OnlyOnRanToCompletion);
+        engine = null;
     }
 
     private void UpdateUI()
@@ -261,8 +224,8 @@ public class SpeechToTextManager : MonoBehaviour
     private void StartRecording()
     {
         string problem = !excelLoader.IsLoaded ? "no_file"
-            : string.IsNullOrEmpty(whisperExePath) ? "whisper_missing"
-            : !File.Exists(modelBinPath) ? "model_missing"
+            : engine == null ? "model_missing"
+            : engine.IsFaulted ? EngineProblem(engine.Exception.InnerException)
             : null;
         if (problem != null)
         {
@@ -275,7 +238,7 @@ public class SpeechToTextManager : MonoBehaviour
             ShowError("mic_missing");
             return;
         }
-        clip = Microphone.Start(null, false, maxDurationSec, sampleRate);
+        clip = Microphone.Start(null, false, maxDurationSec, SpeechEngine.SampleRate);
         recordingStarted = Time.realtimeSinceStartup;
         isRecording = true;
         UpdateUI();
@@ -312,148 +275,47 @@ public class SpeechToTextManager : MonoBehaviour
             }
         }
 
-        if (!SpeechDetector.HasSpeech(mono, sampleRate))
+        if (!SpeechDetector.HasSpeech(mono, SpeechEngine.SampleRate))
         {
             ShowError("no_audio");
             return;
         }
 
-        string wavPath = Path.Combine(Application.persistentDataPath, "recording.wav");
-        statusText.text = L("saving");
-        Task.Run(() => WriteWavFile(wavPath, mono, 1, sampleRate))
-            .ContinueWith(_ => _ = TranscribeAsync(wavPath), TaskScheduler.FromCurrentSynchronizationContext());
+        _ = TranscribeAsync(mono);
     }
 
-    private static void WriteWavFile(string filepath, float[] samples, int channels, int sampleRate)
+    private async Task TranscribeAsync(float[] samples)
     {
-        byte[] bytes = ConvertSamplesToWav(samples, channels, sampleRate);
-        File.WriteAllBytes(filepath, bytes);
-    }
+        cts?.Cancel();
+        cts = new CancellationTokenSource();
+        var token = cts.Token;
+        currentStatusKey = "Transcribing...";
+        statusText.text = L("transcription");
 
-    private static byte[] ConvertSamplesToWav(float[] samples, int channels, int sampleRate)
-    {
-        using (var ms = new MemoryStream())
-        using (var bw = new BinaryWriter(ms, Encoding.UTF8))
-        {
-            int dataSize = samples.Length * 2;
-            bw.Write(Encoding.ASCII.GetBytes("RIFF"));
-            bw.Write(36 + dataSize);
-            bw.Write(Encoding.ASCII.GetBytes("WAVE"));
-            bw.Write(Encoding.ASCII.GetBytes("fmt "));
-            bw.Write(16);
-            bw.Write((short)1);
-            bw.Write((short)channels);
-            bw.Write(sampleRate);
-            bw.Write(sampleRate * channels * 2);
-            bw.Write((short)(channels * 2));
-            bw.Write((short)16);
-            bw.Write(Encoding.ASCII.GetBytes("data"));
-            bw.Write(dataSize);
-            foreach (var f in samples)
-            {
-                short v = (short)(Mathf.Clamp(f, -1f, 1f) * short.MaxValue);
-                bw.Write(v);
-            }
-            bw.Flush();
-            return ms.ToArray();
-        }
-    }
-
-    private async Task TranscribeAsync(string wavPath)
-{
-    cts?.Cancel();
-    cts = new CancellationTokenSource();
-    currentStatusKey = "Transcribing...";
-    transcribingMessage.StringChanged += value =>
-    {
-        if (currentStatusKey == "Transcribing...")
-            statusText.text = value;
-    };
-    transcribingMessage.RefreshString();
-
-    try
-    {
-        string output = await RunWhisperProcessAsync(wavPath, cts.Token);
-        var lines = new List<string>();
-        foreach (string line in output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
-        {
-            var m = Regex.Match(line, @"^\[\d{2}:\d{2}:\d{2}\.\d+\s*-->\s*\d{2}:\d{2}:\d{2}\.\d+\]\s*(.+)$");
-            if (m.Success) lines.Add(m.Groups[1].Value.Trim());
-        }
-        string clean = string.Join(" ", lines);
-        statusText.text = L("done");
-        Debug.Log($"[Whisper] {clean}");
-        ProcessTranscript(clean);
-    }
-    catch (OperationCanceledException)
-    {
-        statusText.text = L("cancel");
-        currentStatusKey = "Idle";
-    }
-    catch (Exception e)
-    {
-        Debug.LogException(e);
-        ShowError("transcription_failed");
-        currentStatusKey = "Idle";
-    }
-    finally
-    {
-        // ---- DELETE TEMP FILE ----
         try
         {
-            if (File.Exists(wavPath))
-                File.Delete(wavPath);
+            string language = SpeechLanguages[speechLanguage];
+            var speech = await engine;
+            string transcript = await Task.Run(() => speech.Transcribe(samples, language));
+            if (token.IsCancellationRequested) return; // another file was opened meanwhile
+
+            Debug.Log($"[Speech] {transcript}");
+            statusText.text = L("done");
+            ProcessTranscript(transcript);
         }
-        catch (Exception ex)
+        catch (Exception e)
         {
-            Debug.LogWarning($"Could not delete temp WAV: {ex.Message}");
+            if (token.IsCancellationRequested) return;
+            Debug.LogException(e);
+            currentStatusKey = "Idle";
+            ShowError(engine != null && engine.IsFaulted ? EngineProblem(e) : "transcription_failed");
         }
     }
-}
 
-    private Task<string> RunWhisperProcessAsync(string filePath, CancellationToken token)
+    private static string EngineProblem(Exception e)
     {
-        return Task.Run(() =>
-        {
-            string modelArg = modelBinPath.Replace("\\", "/");
-            string fileArg = filePath.Replace("\\", "/");
-            int threads = Mathf.Clamp(Environment.ProcessorCount, 1, 16); // Whisper itself only uses 4
-            string args = $"-m \"{modelArg}\" -t {threads} -f \"{fileArg}\" -l {SpeechLanguages[speechLanguage]}";
-            Debug.Log($"[Whisper] Executing: {whisperExePath} {args}");
-            var psi = new ProcessStartInfo
-            {
-                FileName = whisperExePath,
-                Arguments = args,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                StandardOutputEncoding = Encoding.UTF8,
-                StandardErrorEncoding = Encoding.UTF8
-            };
-            var sb = new StringBuilder();
-            string lastError = "";
-            using (var proc = new Process { StartInfo = psi, EnableRaisingEvents = true })
-            {
-                proc.OutputDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) lock (sb) sb.AppendLine(e.Data); };
-                proc.ErrorDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) lastError = e.Data; };
-                proc.Start();
-                proc.BeginOutputReadLine();
-                proc.BeginErrorReadLine();
-                while (!proc.WaitForExit(100))
-                {
-                    if (token.IsCancellationRequested)
-                    {
-                        proc.Kill();
-                        token.ThrowIfCancellationRequested();
-                    }
-                }
-                proc.WaitForExit(); // also waits for the redirected output to be fully read
-                if (proc.ExitCode != 0)
-                    throw new InvalidOperationException(lastError);
-                return sb.ToString();
-            }
-        }, token);
+        Debug.LogException(e);
+        return e is DllNotFoundException ? "engine_missing" : "transcription_failed";
     }
 
     private void ProcessTranscript(string transcript)
@@ -630,6 +492,8 @@ public class SpeechToTextManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        cts?.Cancel();
+        UnloadEngine();
         if (excelLoader != null)
         {
             excelLoader.Failed -= ShowError;
@@ -637,7 +501,6 @@ public class SpeechToTextManager : MonoBehaviour
             excelLoader.Noticed -= ShowNotice;
         }
         LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
-        transcribingMessage.StringChanged -= value => statusText.text = value;
         selectMessage.StringChanged -= OnSelectStringChanged;
     }
 

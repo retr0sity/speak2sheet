@@ -78,3 +78,7 @@ crashlytics-build.properties
 
 #ignore Library
 /Library/
+
+# Speech models are too large for GitHub
+*.gguf
+*.gguf.meta
