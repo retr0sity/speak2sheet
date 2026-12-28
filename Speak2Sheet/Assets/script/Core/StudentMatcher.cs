@@ -83,12 +83,23 @@ namespace Speak2Sheet
             return total;
         }
 
+        /// <summary>
+        /// Distance by spelling or by sound, whichever is closer. Doubled so that, at the same
+        /// number of differences, the same spelling ranks just ahead of the same sound.
+        /// </summary>
         private static int? WordDistance(string word, string query)
+        {
+            int? spelling = Distance(word, query, 0.4) * 2;
+            int? sound = Distance(Phonetics.Sound(word), Phonetics.Sound(query), 0.35) * 2 + 1;
+            return sound < (spelling ?? int.MaxValue) ? sound : spelling;
+        }
+
+        private static int? Distance(string word, string query, double tolerance)
         {
             if (word == query) return 0;
             if (query.Length >= 3 && word.Contains(query)) return 1;
             int distance = Levenshtein(word, query);
-            return distance <= Math.Ceiling(query.Length * 0.4) ? distance : (int?)null;
+            return distance <= Math.Ceiling(query.Length * tolerance) ? distance : (int?)null;
         }
 
         private static List<string> Words(string text)
