@@ -107,20 +107,6 @@ public class ColumnSettingsUIManager : MonoBehaviour
             return;
         }
 
-        var cols = excelLoader.DesiredColumns;
-        if (isOn)
-        {
-            if (!cols.Contains(columnIndex))
-                cols.Add(columnIndex);
-        }
-        else
-        {
-            cols.Remove(columnIndex);
-        }
-        // ensure columns are in ascending order for consistent display
-        cols.Sort();
-
-        // Refresh the grid display
-        excelLoader.RefreshDisplay();
+        excelLoader.SetColumnDisplayed(columnIndex, isOn);
     }
 }
