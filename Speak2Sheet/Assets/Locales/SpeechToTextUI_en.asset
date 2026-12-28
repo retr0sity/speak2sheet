@@ -210,6 +210,54 @@ MonoBehaviour:
     m_Localized: "Not saved: another program changed this file. Press Save to use your version and keep the other as a copy."
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129569
+    m_Localized: "Update"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129570
+    m_Localized: "Restart"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129571
+    m_Localized: "Open website"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129572
+    m_Localized: "Version {0} is available"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129573
+    m_Localized: "You have version {0}. The download is {1} MB. Your gradebooks and settings stay as they are."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129574
+    m_Localized: "You have version {0}. You can download the new one from the website."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129575
+    m_Localized: "Downloading. You can close this window and keep grading."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129576
+    m_Localized: "Everything is ready. The app will close and open again in a few seconds."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129577
+    m_Localized: "The update did not work. You can download the new version from the website."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129578
+    m_Localized: "Updated to version {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129579
+    m_Localized: "Later"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129580
+    m_Localized: "Close"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -18,6 +18,11 @@ powershell -ExecutionPolicy Bypass -File ci/test.ps1
 
 Add `-Unity` to also run the tests inside Unity. Close the project in the editor first.
 
+## Release files
+`ci/pack-release.ps1 -Builds <folder>` turns finished builds into the files of a release. All three belong in it: without `Win_Update.zip` the app cannot update itself and only opens the download page.
+
+Try an update by hand before a release: it replaces the files of the app, and the tests on GitHub only cover the steps, not the running program.
+
 ## From a bug to a fix
 1. Branch off `develop`, for example `fix/lost-decimals`.
 2. Write a test that shows the bug, and see it **fail**.
