@@ -1,60 +1,41 @@
-// SpeechToTextManager.cs
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.EventSystems;
-using TMPro;
 using System;
-using System.IO;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Text.RegularExpressions;
-using System.Linq;
-using System.Globalization;
 using SimpleFileBrowser;
 using Speak2Sheet;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
+using UnityEngine.UI;
 
-
+/// <summary>Records speech, recognises it, and turns it into a student or a grade.</summary>
 public class SpeechToTextManager : MonoBehaviour
 {
-
     private enum Mode
     {
         SelectingEntry,
         RecordingGrade
     }
-    [Header("UI References")]
-    [SerializeField] private Button recordButton;
-    [SerializeField] private TMP_Text recordButtonText;
-    [SerializeField] private TMP_Text statusText;
 
-    [Header("Recording Settings")]
+    [SerializeField] private ExcelLoader excelLoader;
+    [SerializeField] private VoicePanel panel;
+    [SerializeField] private SettingsPanel settings;
     [SerializeField] private int maxDurationSec = 60;
 
-    [Header("Excel Integration")]
-    [SerializeField] private ExcelLoader excelLoader;
+    [Header("Settings")]
+    [SerializeField] private Button selectModelButton;
+    [SerializeField] private TMP_Text modelPathText;
+    [SerializeField] private SegmentedControl speechLanguages; // in the order of SpeechLanguages
 
-    [Header("UI References (new)")]
-    [SerializeField] private GameObject resultsPanel;        // parent panel for the scroll-view
-    [SerializeField] private RectTransform resultsContent;   // content under a ScrollRect
-    [SerializeField] private GameObject resultItemPrefab;    // a Button + TMP_Text for each candidate
-
-    [Header("Model Selection (optional)")]
-    [SerializeField] private Button selectModelButton;     // “Choose Model…” button
-    [SerializeField] private TMP_Text modelPathText;       // displays current model path
-
-    [Header("Speech Language")]
-    [SerializeField] private TMP_Dropdown speechLanguageDropdown;
-
-    [Header("Localized Messages")]
-    [SerializeField] private LocalizedString selectMessage;
-
-
-    // Languages the number words and name matching support, as language codes. Greek is the default.
+    // Languages the number words and name matching support. Greek is the default.
     private static readonly string[] SpeechLanguages = { "el", "en" };
-    private static readonly List<string> SpeechLanguageNames = new List<string> { "Ελληνικά", "English" };
     private const string SpeechLanguageKey = "SpeechLanguage";
     private int speechLanguage;
 
@@ -64,13 +45,13 @@ public class SpeechToTextManager : MonoBehaviour
     private bool isRecording;
     private float recordingStarted;
     private AudioClip clip;
+    private readonly float[] recent = new float[SpeechEngine.SampleRate / 20]; // 50 ms, for the level display
     private CancellationTokenSource cts;
     private Mode currentMode = Mode.SelectingEntry;
     private int selectedRowIndex = -1;
-    private string currentStatusKey = "Idle"; // or "Listening", etc.
 
-
-
+    // The message on screen, kept so that it can be shown again in another language
+    private (string key, object[] args, bool isError) status = ("idle", new object[0], false);
 
     private void Awake()
     {
@@ -80,50 +61,49 @@ public class SpeechToTextManager : MonoBehaviour
 
     private void Start()
     {
-        LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
-        selectMessage.StringChanged += OnSelectStringChanged;
-
-        recordButton.onClick.AddListener(OnRecordButtonClicked);
-        // hide result list at start
-        resultsPanel.SetActive(false);
-        UpdateUI();
-        // show default model path
-        modelPathText.text = Path.GetFileName(modelPath);
-
-        // wire up the user-override button
+        panel.RecordClicked += OnRecordButtonClicked;
+        modelPathText.text = Path.GetFileNameWithoutExtension(modelPath);
         selectModelButton.onClick.AddListener(OnSelectModelClicked);
+
         speechLanguage = Mathf.Max(0, Array.IndexOf(SpeechLanguages, PlayerPrefs.GetString(SpeechLanguageKey, SpeechLanguages[0])));
-        speechLanguageDropdown.ClearOptions();
-        speechLanguageDropdown.AddOptions(SpeechLanguageNames);
-        speechLanguageDropdown.SetValueWithoutNotify(speechLanguage);
-        speechLanguageDropdown.onValueChanged.AddListener(OnSpeechLanguageChanged);
+        speechLanguages.Show(speechLanguage);
+        speechLanguages.Changed += OnSpeechLanguageChanged;
 
         excelLoader.Failed += ShowError;
         excelLoader.Loaded += OnGradebookLoaded;
-        excelLoader.Noticed += ShowNotice;
-    }
-    
-    private void Update()
-    {
-        // Unity stops the microphone at the limit by itself; without this the recording would be lost.
-        if (isRecording && Time.realtimeSinceStartup - recordingStarted >= maxDurationSec)
-            StopRecording();
-
-        if (Input.GetKeyDown(KeyCode.Space) && !FileBrowser.IsOpen && !IsTyping())
-        {
-            OnRecordButtonClicked();
-        }
+        excelLoader.Noticed += ShowStatus;
+        LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+        ShowPrompt();
+        ShowStatus("idle");
     }
 
-    // A student picked in the previous file must not receive a grade in this one.
-    private void OnGradebookLoaded()
+    private void OnDestroy()
     {
         cts?.Cancel();
-        currentMode = Mode.SelectingEntry;
-        selectedRowIndex = -1;
-        foreach (Transform child in resultsContent)
-            Destroy(child.gameObject);
-        resultsPanel.SetActive(false);
+        UnloadEngine();
+        if (excelLoader != null)
+        {
+            excelLoader.Failed -= ShowError;
+            excelLoader.Loaded -= OnGradebookLoaded;
+            excelLoader.Noticed -= ShowStatus;
+        }
+        LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+    }
+
+    private void Update()
+    {
+        if (isRecording)
+        {
+            float seconds = Time.realtimeSinceStartup - recordingStarted;
+            panel.Level = MicrophoneLevel();
+            panel.ShowStatus($"{Texts.Get("listening")}  {(int)seconds / 60}:{(int)seconds % 60:00}", false);
+
+            // Unity stops the microphone at the limit by itself; without this the recording would be lost.
+            if (seconds >= maxDurationSec) StopRecording();
+        }
+
+        if (Input.GetKeyDown(KeyCode.Space) && !FileBrowser.IsOpen && !settings.IsOpen && !IsTyping())
+            OnRecordButtonClicked();
     }
 
     private static bool IsTyping()
@@ -132,24 +112,40 @@ public class SpeechToTextManager : MonoBehaviour
         return selected != null && selected.TryGetComponent(out TMP_InputField field) && field.isFocused;
     }
 
-    private void OnSelectStringChanged(string localized)
+    // --- Messages ---
+
+    private void ShowStatus(string key, params object[] args) => SetStatus(key, args, false);
+
+    private void ShowError(string key, string arg = null)
     {
-        if (currentStatusKey == "select") statusText.text = localized;
+        Debug.LogWarning($"[Speech] {key} {arg}");
+        SetStatus(key, arg == null ? new object[0] : new object[] { arg }, true);
     }
 
-    private string L(string key)
+    private void SetStatus(string key, object[] args, bool isError)
     {
-        var table = LocalizationSettings.StringDatabase.GetTable("SpeechToTextUI");
-        if (table != null && table.GetEntry(key) != null)
-            return table.GetEntry(key).GetLocalizedString();
-        return key; // fallback
+        status = (key, args, isError);
+        panel.ShowStatus(Texts.Get(key, args), isError);
     }
 
-    private void OnLocaleChanged(Locale newLocale)
+    /// <summary>Tells the user what to say next.</summary>
+    private void ShowPrompt()
     {
-        UpdateUI(); // Will refresh status & button text based on new language
+        if (!excelLoader.IsLoaded)
+            panel.ShowPrompt(Texts.Get("prompt_open"), Texts.Get("hint_open"), -1);
+        else if (currentMode == Mode.SelectingEntry)
+            panel.ShowPrompt(Texts.Get("prompt_student"), Texts.Get("hint_student"), 0);
+        else
+            panel.ShowPrompt(excelLoader.GetCellValue(selectedRowIndex, excelLoader.NameColumnIndex), Texts.Get("hint_grade"), 1);
     }
 
+    private void OnLocaleChanged(Locale locale)
+    {
+        ShowPrompt();
+        SetStatus(status.key, status.args, status.isError);
+    }
+
+    // --- Settings ---
 
     private void OnSpeechLanguageChanged(int index)
     {
@@ -158,28 +154,14 @@ public class SpeechToTextManager : MonoBehaviour
     }
 
     private void OnSelectModelClicked()
-    {
-        FileBrowser.SetFilters(true, new FileBrowser.Filter("Speech models", ".gguf"));
-        FileBrowser.SetDefaultFilter(".gguf");
-
-        FileBrowser.ShowLoadDialog(
-            paths =>
-            {
-                if (!File.Exists(paths[0])) return;
-                modelPath = paths[0];
-                SavedSettings.ModelPath = modelPath;
-                modelPathText.text = Path.GetFileName(modelPath);
-                LoadEngine();
-            },
-            null,
-            FileBrowser.PickMode.Files,
-            false,
-            null,
-            null,
-            "Select Speech Model",
-            "Use"
-        );
-    }
+        => FilePicker.Open("pick_model", "GGUF", new[] { ".gguf" }, path =>
+        {
+            if (!File.Exists(path)) return;
+            modelPath = path;
+            SavedSettings.ModelPath = modelPath;
+            modelPathText.text = Path.GetFileNameWithoutExtension(modelPath);
+            LoadEngine();
+        });
 
     /// <summary>The model chosen in the settings, or else the one that comes with the app.</summary>
     private static string FindModel()
@@ -209,10 +191,28 @@ public class SpeechToTextManager : MonoBehaviour
         engine = null;
     }
 
-    private void UpdateUI()
+    // --- Recording ---
+
+    // A student picked in the previous file must not receive a grade in this one.
+    private void OnGradebookLoaded()
     {
-        recordButtonText.text = isRecording ? L("stop") : L("start");
-        statusText.text = isRecording ? L("listening") : L("idle");
+        cts?.Cancel();
+        if (isRecording)
+        {
+            isRecording = false;
+            Microphone.End(null);
+        }
+        panel.SetActivity(VoicePanel.Activity.Idle);
+        StartOver();
+    }
+
+    private void StartOver()
+    {
+        currentMode = Mode.SelectingEntry;
+        selectedRowIndex = -1;
+        panel.ClearResults();
+        excelLoader.SelectRow(-1);
+        ShowPrompt();
     }
 
     private void OnRecordButtonClicked()
@@ -226,6 +226,7 @@ public class SpeechToTextManager : MonoBehaviour
         string problem = !excelLoader.IsLoaded ? "no_file"
             : engine == null ? "model_missing"
             : engine.IsFaulted ? EngineProblem(engine.Exception.InnerException)
+            : Microphone.devices.Length == 0 ? "mic_missing"
             : null;
         if (problem != null)
         {
@@ -233,64 +234,66 @@ public class SpeechToTextManager : MonoBehaviour
             return;
         }
 
-        if (Microphone.devices.Length == 0)
-        {
-            ShowError("mic_missing");
-            return;
-        }
         clip = Microphone.Start(null, false, maxDurationSec, SpeechEngine.SampleRate);
         recordingStarted = Time.realtimeSinceStartup;
         isRecording = true;
-        UpdateUI();
+        status = ("idle", new object[0], false);
+        panel.SetActivity(VoicePanel.Activity.Recording);
     }
 
     private void StopRecording()
     {
-        // Update first, so that a message set below stays visible
         isRecording = false;
-        UpdateUI();
+        panel.SetActivity(VoicePanel.Activity.Idle);
 
         // The position is 0 again once Unity has stopped at the limit; the clip is full then.
-        int pos = Microphone.IsRecording(null) ? Microphone.GetPosition(null) : clip.samples;
+        int length = Microphone.IsRecording(null) ? Microphone.GetPosition(null) : clip.samples;
         Microphone.End(null);
 
-        if (pos <= 0)
+        if (length <= 0)
         {
             ShowError("no_audio");
             return;
         }
 
-        float[] raw = new float[pos * clip.channels];
-        clip.GetData(raw, 0);
-        float[] mono = raw;
-        if (clip.channels > 1)
-        {
-            mono = new float[pos];
-            for (int i = 0; i < pos; i++)
-            {
-                float sum = 0;
-                for (int ch = 0; ch < clip.channels; ch++)
-                    sum += raw[i * clip.channels + ch];
-                mono[i] = sum / clip.channels;
-            }
-        }
+        var samples = new float[length * clip.channels];
+        clip.GetData(samples, 0);
+        if (clip.channels > 1) samples = MixToMono(samples, clip.channels);
 
-        if (!SpeechDetector.HasSpeech(mono, SpeechEngine.SampleRate))
+        if (!SpeechDetector.HasSpeech(samples, SpeechEngine.SampleRate))
         {
             ShowError("no_audio");
             return;
         }
-
-        _ = TranscribeAsync(mono);
+        _ = TranscribeAsync(samples);
     }
+
+    private static float[] MixToMono(float[] samples, int channels)
+    {
+        var mono = new float[samples.Length / channels];
+        for (int i = 0; i < samples.Length; i++)
+            mono[i / channels] += samples[i] / channels;
+        return mono;
+    }
+
+    private float MicrophoneLevel()
+    {
+        int position = Microphone.GetPosition(null) - recent.Length;
+        if (position < 0 || clip.channels != 1) return 0;
+        clip.GetData(recent, position);
+        float loudness = Mathf.Sqrt(recent.Average(sample => sample * sample));
+        return Mathf.Clamp01(Mathf.Sqrt(loudness) * 2); // the root makes quiet speech visible too
+    }
+
+    // --- Recognition ---
 
     private async Task TranscribeAsync(float[] samples)
     {
         cts?.Cancel();
         cts = new CancellationTokenSource();
         var token = cts.Token;
-        currentStatusKey = "Transcribing...";
-        statusText.text = L("transcription");
+        ShowStatus("transcription");
+        panel.SetActivity(VoicePanel.Activity.Working);
 
         try
         {
@@ -300,15 +303,14 @@ public class SpeechToTextManager : MonoBehaviour
             if (token.IsCancellationRequested) return; // another file was opened meanwhile
 
             Debug.Log($"[Speech] {transcript}");
-            statusText.text = L("done");
+            panel.SetActivity(VoicePanel.Activity.Idle);
             ProcessTranscript(transcript);
         }
         catch (Exception e)
         {
             if (token.IsCancellationRequested) return;
-            Debug.LogException(e);
-            currentStatusKey = "Idle";
-            ShowError(engine != null && engine.IsFaulted ? EngineProblem(e) : "transcription_failed");
+            panel.SetActivity(VoicePanel.Activity.Idle);
+            ShowError(EngineProblem(e));
         }
     }
 
@@ -320,16 +322,10 @@ public class SpeechToTextManager : MonoBehaviour
 
     private void ProcessTranscript(string transcript)
     {
-        currentStatusKey = "Idle";
-
         transcript = TextNormalizer.RemoveAnnotations(transcript);
         if (!transcript.Any(char.IsLetterOrDigit))
-        {
             ShowError("no_audio");
-            return;
-        }
-
-        if (currentMode == Mode.SelectingEntry)
+        else if (currentMode == Mode.SelectingEntry)
             HandleSelectionTranscript(transcript);
         else
             HandleGradeTranscript(transcript);
@@ -337,171 +333,50 @@ public class SpeechToTextManager : MonoBehaviour
 
     private void HandleSelectionTranscript(string transcript)
     {
-        // 1) strip all punctuation except dot & whitespace, uppercase:
-        var clean = Regex
-            .Replace(transcript, @"[^\p{L}\p{N}\s\.]", " ")
-            .Trim()
-            .ToUpperInvariant();
+        string name = Regex.Replace(transcript, @"[^\p{L}\p{N}\s\.]", " ").Trim().ToUpperInvariant();
+        string id = SpokenNumbers.ExtractIdDigits(transcript);
+        List<int> matches = string.IsNullOrEmpty(id) ? excelLoader.FindRowsByName(name) : excelLoader.FindRowsById(id);
 
-        // 2) extract any digits or number-words from the cleaned string:
-        var idQuery = SpokenNumbers.ExtractIdDigits(transcript);
-        List<int> matches;
-
-        if (!string.IsNullOrEmpty(idQuery))
-            matches = excelLoader.FindRowsById(idQuery);
-        else
-            matches = excelLoader.FindRowsByName(clean);
-
-
-
+        panel.ClearResults();
         if (matches.Count == 0)
         {
-            ShowError("no_results", clean);
+            ShowError("no_results", transcript.Trim(' ', '.'));
             return;
         }
 
-        // populate the scroll view
-        // Clear out old items
-        foreach (Transform t in resultsContent)
-            Destroy(t.gameObject);
-
-        // Log how many we found
-        Debug.Log($"[Results] Found {matches.Count} candidate rows");
-
-        // For each match…
-        foreach (var row in matches)
-        {
-            // Instantiate as a child with local transform reset
-            var go = Instantiate(resultItemPrefab, resultsContent, false);
-            go.SetActive(true);
-            var entry = go.GetComponent<ResultEntry>();
-            entry.RowIndex = row;
-
-            // Fill in the text
-            var txt = go.GetComponentInChildren<TMP_Text>();
-            string id = excelLoader.GetCellValue(row, excelLoader.IdColumnIndex);
-            string name = excelLoader.GetCellValue(row, excelLoader.NameColumnIndex);
-            txt.text = $"{id} – {name}";
-
-            // Hook up the button (clear old listeners first)
-            var btn = go.GetComponent<Button>();
-            btn.onClick.RemoveAllListeners();
-            btn.onClick.AddListener(() => OnMatchSelected(row));
-        }
-
-        resultsPanel.SetActive(true);
-        currentStatusKey = "select";
-        selectMessage.RefreshString();
+        foreach (int row in matches)
+            panel.AddResult(row,
+                excelLoader.GetCellValue(row, excelLoader.NameColumnIndex),
+                excelLoader.GetCellValue(row, excelLoader.IdColumnIndex),
+                excelLoader.GetCellValue(row, excelLoader.GradeColumnIndex),
+                OnMatchSelected);
+        ShowStatus("select");
     }
 
-    /// <summary>
-/// Fuzzy‐searches only the first word (surname) in the name column.
-/// </summary>
-        
-
-
-    private void OnMatchSelected(int rowIndex)
-{
-    selectedRowIndex = rowIndex;
-    // …do NOT hide the panel any more!
-
-    // highlight the chosen one, lock the rest
-    foreach (Transform child in resultsContent)
+    /// <summary>Picks a student and listens for the grade. Another pick corrects a wrong one.</summary>
+    private void OnMatchSelected(int row)
     {
-        var entry = child.GetComponent<ResultEntry>();
-        var btn   = child.GetComponent<Button>();
-        if (entry.RowIndex == rowIndex)
-        {
-            // highlight
-            btn.image.color       = Color.yellow;
-            btn.interactable      = true;
-        }
-        else
-        {
-            // lock out
-            btn.interactable      = false;
-        }
+        selectedRowIndex = row;
+        currentMode = Mode.RecordingGrade;
+        panel.MarkChosen(row);
+        excelLoader.SelectRow(row);
+        ShowPrompt();
+        if (!isRecording) StartRecording();
     }
-
-    // switch to grade‐recording mode
-    currentMode = Mode.RecordingGrade;
-    StartRecording();
-}
-
-
 
     private void HandleGradeTranscript(string transcript)
     {
         if (!SpokenNumbers.TryParseGrade(transcript, out decimal value))
         {
-            statusText.text = L("tryagain");
-            // stay in RecordingGrade so the next Record click will try again
+            ShowError("tryagain"); // the student stays chosen for another try
             return;
         }
 
         string grade = value.ToString("0.##", CultureInfo.InvariantCulture);
         int gradedRow = selectedRowIndex;
-        // un‐highlight & re‐enable all entries
-        foreach (Transform child in resultsContent)
-        {
-            var btn = child.GetComponent<Button>();
-            btn.image.color = Color.white;
-            btn.interactable = true;
-        }
-
-        // reset selection state
-        currentMode = Mode.SelectingEntry;
-        selectedRowIndex = -1;
-
-        statusText.text = $"{L("wrote")} {grade}";
+        StartOver();
+        ShowStatus("wrote", grade);
         excelLoader.UpdateCell(gradedRow, excelLoader.GradeColumnIndex, grade); // may replace the status with an error
-
-        foreach (Transform child in resultsContent)
-            Destroy(child.gameObject);
+        excelLoader.FlashGrade(gradedRow);
     }
-
-
-    private void ShowNotice(string key, object[] args) => statusText.text = string.Format(L(key), args);
-
-    private void ShowError(string key, string arg = null)
-    {
-        string message;
-
-        var stringTable = LocalizationSettings.StringDatabase.GetTable("SpeechToTextUI");
-        if (stringTable != null && stringTable.GetEntry(key) != null)
-        {
-            var entry = stringTable.GetEntry(key);
-            message = LocalizationSettings.StringDatabase.GetLocalizedString("SpeechToTextUI", key);
-
-            if (!string.IsNullOrEmpty(arg))
-                message = string.Format(message, arg);
-        }
-        else
-        {
-            // fallback if key is missing
-            message = !string.IsNullOrEmpty(arg) ? arg : key;
-        }
-
-        Debug.LogError(message);
-        statusText.text = $"{GetLocalized("error")}: {message}";
-    }
-    private string GetLocalized(string key)
-    {
-        return LocalizationSettings.StringDatabase.GetLocalizedString("SpeechToTextUI", key);
-    }
-
-    private void OnDestroy()
-    {
-        cts?.Cancel();
-        UnloadEngine();
-        if (excelLoader != null)
-        {
-            excelLoader.Failed -= ShowError;
-            excelLoader.Loaded -= OnGradebookLoaded;
-            excelLoader.Noticed -= ShowNotice;
-        }
-        LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
-        selectMessage.StringChanged -= OnSelectStringChanged;
-    }
-
 }

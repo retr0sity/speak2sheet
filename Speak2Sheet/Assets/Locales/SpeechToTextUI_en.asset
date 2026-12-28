@@ -27,7 +27,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 416061878274
-    m_Localized: Idle...
+    m_Localized: Ready
     m_Metadata:
       m_Items: []
   - m_Id: 416061878275
@@ -47,7 +47,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 416066072579
-    m_Localized: Select the right entry
+    m_Localized: "Choose the student"
     m_Metadata:
       m_Items: []
   - m_Id: 416066072580
@@ -55,7 +55,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 416066072581
-    m_Localized: Wrote grade
+    m_Localized: Wrote grade {0}
     m_Metadata:
       m_Items: []
   - m_Id: 3088483643392
@@ -120,6 +120,62 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 5331224129546
     m_Localized: "Speech recognition is missing. Reinstall the app"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129547
+    m_Localized: "Open a gradebook"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129548
+    m_Localized: "Then grade it with your voice"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129549
+    m_Localized: "Who are you grading?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129550
+    m_Localized: "Say a name or an ID"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129551
+    m_Localized: "Say the grade, from 0 to 10"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129552
+    m_Localized: "{0} of {1} graded"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129553
+    m_Localized: "Choose a gradebook"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129554
+    m_Localized: "Choose a speech model"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129555
+    m_Localized: "Open"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129556
+    m_Localized: "Cancel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129557
+    m_Localized: "Show hidden files"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129558
+    m_Localized: "Search..."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129559
+    m_Localized: "File name"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129560
+    m_Localized: "Gradebooks"
     m_Metadata:
       m_Items: []
   references:
