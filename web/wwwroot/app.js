@@ -72,6 +72,7 @@ function showTexts() {
   document.title = text("page_title");
   for (const element of document.querySelectorAll("[data-text]")) if (element.id !== "prompt") element.textContent = text(element.dataset.text);
   for (const element of document.querySelectorAll("[data-label]")) element.title = element.ariaLabel = text(element.dataset.label);
+  $("version").textContent = text("about_version", texts.version);
   showPrompt();
   showStatus();
   showSummary();
@@ -546,8 +547,9 @@ $("original").onclick = async () => {
   const { name, content } = await recall("original");
   download(variant(name, "backup"), content);
 };
+$("aboutButton").onclick = () => $("about").showModal();
 // A click beside a window closes it
-$("settings").addEventListener("pointerdown", (event) => { if (event.target === $("settings")) $("settings").close(); });
+for (const id of ["settings", "about"]) $(id).addEventListener("pointerdown", (event) => { if (event.target === $(id)) $(id).close(); });
 
 // --- Start ---
 

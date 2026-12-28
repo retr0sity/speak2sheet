@@ -20,6 +20,7 @@
     <button id="undo" class="button" disabled><i class="icon undo"></i><span data-text="ID_Undo"></span></button>
     <button id="save" class="button main" disabled><i class="icon save"></i><span data-text="ID_save"></span></button>
     <button id="settingsButton" class="button square" data-label="ID_Settings"><i class="icon settings"></i></button>
+    <button id="aboutButton" class="button square" data-label="about"><i class="icon info"></i></button>
   </header>
 
   <main>
@@ -76,6 +77,17 @@
       <label class="row" id="autoSaveRow"><span data-text="ID_Autosave"></span><input type="checkbox" name="autoSave"></label>
       <p id="noDirectSave" data-text="no_direct_save" hidden></p>
       <div class="row" id="originalRow" hidden><span data-text="original"></span><button type="button" id="original" class="button" data-text="original_get"></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="about">
+    <form method="dialog">
+      <h2><span data-text="about"></span><button class="button square" data-label="close"><i class="icon close"></i></button></h2>
+      <div class="about"><img class="logo" src="images/logo-128.png" alt=""><div><strong>Speak2Sheet</strong><span id="version"></span></div></div>
+      <p data-text="about_text"></p>
+      <p data-text="about_privacy"></p>
+      <p data-text="about_author"></p>
+      <div class="choices"><a class="button main" href="https://github.com/retr0sity/speak2sheet" target="_blank" rel="noopener" data-text="about_github"></a></div>
     </form>
   </dialog>
 

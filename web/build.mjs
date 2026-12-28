@@ -25,6 +25,7 @@ for (const licence of ["Inter-LICENSE.txt", "cohere-transcribe-LICENSE.txt"]) co
 copy(assets + "Packages/NPOI.2.7.3/LICENSE", "licenses/NPOI-LICENSE.txt");
 
 const texts = { ...unityTexts("SpeechToTextUI"), ...unityTexts("UIStrings/UIStrings"), ...JSON.parse(fs.readFileSync("texts.json", "utf8")) };
+texts.version = fs.readFileSync("../Speak2Sheet/ProjectSettings/ProjectSettings.asset", "utf8").match(/bundleVersion: (\S+)/)[1];
 fs.writeFileSync("dist/texts.json", JSON.stringify(texts));
 
 for (const file of ["ort.webgpu.min.mjs", "ort-wasm-simd-threaded.asyncify.mjs", "ort-wasm-simd-threaded.asyncify.wasm"])
