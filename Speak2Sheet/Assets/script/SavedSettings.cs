@@ -1,0 +1,53 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+/// <summary>Settings kept between runs, stored in Unity's PlayerPrefs.</summary>
+public static class SavedSettings
+{
+    public static bool AutoSave(bool fallback) => PlayerPrefs.GetInt("AutoSave", fallback ? 1 : 0) == 1;
+    public static void SetAutoSave(bool on) => PlayerPrefs.SetInt("AutoSave", on ? 1 : 0);
+
+    public static string ModelPath
+    {
+        get => PlayerPrefs.GetString("ModelPath", "");
+        set => PlayerPrefs.SetString("ModelPath", value);
+    }
+
+    public static List<int> DisplayedColumns(List<int> fallback) => ReadList("DisplayedColumns") ?? fallback;
+    public static void SetDisplayedColumns(List<int> columns) => WriteList("DisplayedColumns", columns);
+
+    /// <summary>
+    /// ID, name and grade column chosen by hand for one file, or null. They win over detection,
+    /// otherwise a correction would have to be repeated every time the file is opened.
+    /// </summary>
+    public static List<int> ColumnsFor(string filePath)
+    {
+        var columns = ReadList(FileKey(filePath));
+        return columns?.Count == 3 ? columns : null;
+    }
+
+    public static void SetColumnsFor(string filePath, int id, int name, int grade)
+        => WriteList(FileKey(filePath), new List<int> { id, name, grade });
+
+    private static List<int> ReadList(string key)
+    {
+        string text = PlayerPrefs.GetString(key, "");
+        if (text == "") return null;
+        var values = new List<int>();
+        foreach (string part in text.Split(','))
+        {
+            if (!int.TryParse(part, out int value) || value < 0) return null;
+            values.Add(value);
+        }
+        return values;
+    }
+
+    private static void WriteList(string key, IEnumerable<int> values)
+        => PlayerPrefs.SetString(key, string.Join(",", values));
+
+    /// <summary>A stable hash (FNV-1a), so that file names are not written to the registry.</summary>
+    private static string FileKey(string filePath)
+        => "Columns." + System.IO.Path.GetFullPath(filePath).ToUpperInvariant()
+            .Aggregate(14695981039346656037UL, (hash, c) => unchecked((hash ^ c) * 1099511628211UL)).ToString("x");
+}

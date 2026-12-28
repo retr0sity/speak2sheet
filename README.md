@@ -29,7 +29,8 @@ The application supports:
 - 🎤 **Offline Speech-to-Text** using Whisper.cpp  
 - 🇬🇷🇬🇧 **Bilingual Input & Interface** (Greek + English)  
 - 📊 **Live Excel Grid** generated dynamically  
-- 🔎 **Approximate student search** using Levenshtein distance  
+- 🔎 **Approximate student search** by spelling and sound  
+- 🧭 **Automatic detection** of the header row and columns  
 - 📝 **Voice-controlled grade entry**  
 - ↩️ **Undo stack** for safe editing  
 - 💾 **Auto-Save + Manual Save** options  
@@ -42,11 +43,11 @@ The application supports:
 
 | Component | Technology |
 |----------|------------|
-| Engine | Unity 6000.0.48f1 LTS |
+| Engine | Unity 6000.4.2f1 |
 | Speech Recognition | Whisper.cpp |
 | Excel Reading | ExcelDataReader |
 | Excel Writing | NPOI |
-| UI Framework | UI Toolkit, UGUI, TextMeshPro |
+| UI Framework | uGUI, TextMeshPro |
 | File Dialog | Simple File Browser |
 | String Matching | Levenshtein Distance |
 | Language Support | Unity Localization |
@@ -60,7 +61,7 @@ The application supports:
 
 Download the current executable build from the GitHub Releases page:
 
-👉 **[Download Latest Release](PUT_YOUR_RELEASE_LINK_HERE)**
+👉 **[Download Latest Release](https://github.com/retr0sity/speak2sheet/releases/latest)**
 
 ### 2. Extract the Folder
 
@@ -69,12 +70,12 @@ Unzip the downloaded `.zip` file.
 ### 3. Run the Application
 
 **Windows:**  
-Run `Speech2Sheet.exe`
+Run `Speak2Sheet.exe`
 
 **Linux:**  
 ```bash
-chmod +x Speech2Sheet.x86_64
-./Speech2Sheet.x86_64
+chmod +x Speak2Sheet.x86_64
+./Speak2Sheet.x86_64
 ```
 
 No installation required.  
@@ -86,53 +87,54 @@ No internet connection required.
 
 ### 1. Open Excel File
 
-Load an `.xls` or `.xlsx` file containing:
-- Student IDs  
-- Names  
-- Grades  
+Press **Open Excel File** and choose an `.xls` or `.xlsx` file. The first sheet is used.
 
-The grid will appear automatically.
+The app looks for the header row and the ID, name and grade columns by their titles, in Greek or English (e.g. "ΑΓΜ", "Ονοματεπώνυμο", "Βαθμολογία", "Student ID", "Name", "Grade"). The status text shows which columns it uses.
 
 ---
 
-### 2. Configure Columns
+### 2. Check the Settings
 
-In **Settings**, choose:
-- Which column is Student ID  
-- Which column is Name  
-- Which column is Grade  
-- Which columns you want displayed in the grid  
+If a column was not recognised, choose it in **Settings**. Your choice is remembered for that file. You can also set:
+- Which columns are displayed in the grid
+- The interface language and, separately, the **speech language** (Greek by default)
+- Auto-Save
+- The Whisper model
 
----
-
-### 3. Load Whisper Model
-
-Select a `.bin` Whisper model such as:
-- `tiny.bin`
-- `base.bin`
-- `medium.bin`
-
-Heavier models provide better accuracy.
+Settings are kept between runs.
 
 ---
 
-### 4. Start Voice Recording
+### 3. Record
 
-Press **Start Recording** to:
-- Identify a student (e.g., “Παπαδόπουλος” or “3120052”)
-- Dictate a grade (e.g., “επτά κόμμα πέντε” → 7.5)
+Press **Start Recording** or the **Space** bar, speak, and press again to stop. A recording can last up to one minute.
 
-The system will:
-1. Transcribe your speech  
-2. Match the student using approximate string matching  
-3. Insert the grade into the Excel grid  
+1. Say a student's name or ID (e.g., "Παπαδόπουλος" or "3120052") and pick the right entry from the results
+2. Say the grade, from 0 to 10 (e.g., "επτά κόμμα πέντε" or "seven point five" → 7.5)
+
+You can also click a cell and type. **Undo** reverts the last change.
 
 ---
 
-### 5. Saving
+### 4. Save
 
-- Use **Save** to write the updated file back to disk  
-- Or enable **Auto-Save** to save automatically after every change  
+- Use **Save** to write the changes back to the file, or enable **Auto-Save** to save after every change
+- The first save keeps a copy of the original next to it, named `<file>.backup.xlsx` (or `.xls`)
+- Close the file in Excel first, because Excel locks it
+
+---
+
+### Using Another Whisper Model (optional)
+
+The release includes the `small` model (`ggml-small-q8_0.bin`). Other whisper.cpp models (`ggml-*.bin`) can be chosen in **Settings**. Larger models are usually more accurate but slower.
+
+---
+
+## 🧪 Building from Source
+
+1. Open the `Speak2Sheet` folder with Unity 6000.4.2f1
+2. The speech model is too large for the repository. Copy `ggml-small-q8_0.bin` from a release (`Speak2Sheet_Data/StreamingAssets/models`) into `Speak2Sheet/Assets/StreamingAssets/models`
+3. Run the tests from **Window → General → Test Runner → EditMode**
 
 ---
 
@@ -142,11 +144,14 @@ The application is built with a modular design.
 
 ### Core Modules
 
+- **Core** (`Assets/script/Core`)  
+  The logic without Unity: reading and writing workbooks, undo, header detection, spoken numbers and student matching. Covered by automated tests.
+
 - **ExcelLoader**  
-  Handles reading, displaying, updating, and saving Excel files.
+  Shows the workbook as a grid and connects it to the interface.
 
 - **SpeechToTextManager**  
-  Handles microphone recording, Whisper CLI execution, regex parsing, token processing, and number extraction.
+  Handles microphone recording, runs Whisper and turns the transcript into a student or a grade.
 
 - **ColumnSettingsUIManager**  
   Manages dropdowns/toggles for choosing ID/Name/Grade columns.
@@ -162,6 +167,7 @@ The application is built with a modular design.
 - Regex parsing  
 - Word-to-number mapping (Greek & English)  
 - Levenshtein distance for approximate name/ID matching  
+- Phonetic matching, so Greek names are also found from Latin spellings  
 - Dynamic thresholding for fuzzy search  
 - Grid-building with prefabs  
 

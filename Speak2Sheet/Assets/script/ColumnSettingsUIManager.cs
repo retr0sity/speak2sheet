@@ -46,10 +46,8 @@ public class ColumnSettingsUIManager : MonoBehaviour
         nameColumnDropdown.AddOptions(columnOptions);
         gradeColumnDropdown.AddOptions(columnOptions);
 
-        // Initialize selected index based on ExcelLoader settings
-        idColumnDropdown.value = Mathf.Clamp(excelLoader.IdColumnIndex, 0, columnOptions.Count - 1);
-        nameColumnDropdown.value = Mathf.Clamp(excelLoader.NameColumnIndex, 0, columnOptions.Count - 1);
-        gradeColumnDropdown.value = Mathf.Clamp(excelLoader.GradeColumnIndex, 0, columnOptions.Count - 1);
+        ShowCurrentColumns();
+        excelLoader.Loaded += ShowCurrentColumns; // opening a file can change them
 
         // Wire dropdown change events
         idColumnDropdown.onValueChanged.AddListener(OnIdColumnChanged);
@@ -65,13 +63,24 @@ public class ColumnSettingsUIManager : MonoBehaviour
             {
                 int idx = i; // capture for listener
                 var tog = columnToggles[idx];
-                // Set toggle state based on current displayed columns
-                tog.isOn = excelLoader.DesiredColumns.Contains(idx);
-                Debug.Log($"[ColumnSettingsUI] Initial toggle {i} (col {columnOptions[i]}): {tog.isOn}");
                 // Listen for changes
                 tog.onValueChanged.AddListener(isOn => OnColumnToggleChanged(idx, isOn));
             }
         }
+    }
+
+    private void OnDestroy()
+    {
+        if (excelLoader != null) excelLoader.Loaded -= ShowCurrentColumns;
+    }
+
+    private void ShowCurrentColumns()
+    {
+        idColumnDropdown.SetValueWithoutNotify(excelLoader.IdColumnIndex);
+        nameColumnDropdown.SetValueWithoutNotify(excelLoader.NameColumnIndex);
+        gradeColumnDropdown.SetValueWithoutNotify(excelLoader.GradeColumnIndex);
+        for (int i = 0; i < columnToggles.Count; i++)
+            columnToggles[i].SetIsOnWithoutNotify(excelLoader.DesiredColumns.Contains(i));
     }
 
     private void OnIdColumnChanged(int index)
@@ -98,20 +107,6 @@ public class ColumnSettingsUIManager : MonoBehaviour
             return;
         }
 
-        var cols = excelLoader.DesiredColumns;
-        if (isOn)
-        {
-            if (!cols.Contains(columnIndex))
-                cols.Add(columnIndex);
-        }
-        else
-        {
-            cols.Remove(columnIndex);
-        }
-        // ensure columns are in ascending order for consistent display
-        cols.Sort();
-
-        // Refresh the grid display
-        excelLoader.RefreshDisplay();
+        excelLoader.SetColumnDisplayed(columnIndex, isOn);
     }
 }

@@ -4,18 +4,10 @@ using UnityEngine.UI;
 using TMPro;
 using System;
 using System.IO;
-using System.Data;
 using SimpleFileBrowser;
-using ExcelDataReader;
-using NPOI.SS.UserModel;
-using NPOI.HSSF.UserModel;
-using NPOI.XSSF.UserModel;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
-using Org.BouncyCastle.Security;
-using System.Text;
-using System.Globalization;
+using Speak2Sheet;
 
 
 
@@ -37,17 +29,6 @@ public class ExcelLoader : MonoBehaviour
 
     public int NameColumnIndex => nameColumnIndex;
 
-
-    // A single cell change
-    private struct Change
-    {
-        public int RowIndex;
-        public int ColIndex;
-        public string OldValue;
-    }
-
-    // Stack to hold your history
-    private Stack<Change> undoStack = new Stack<Change>();
 
     [Header("UI References")]
     [SerializeField] private Button openExcelButton;
@@ -71,25 +52,45 @@ public class ExcelLoader : MonoBehaviour
     [SerializeField] private Button undoButton;   // assign in the Inspector
 
 
-    private string currentFilePath;
-    private IWorkbook workbook;
-    private ISheet sheet;
-    private DataTable currentTable;
+    private Gradebook gradebook;
 
-    public bool IsLoaded => sheet != null && currentTable != null;
+    /// <summary>Raised with a SpeechToTextUI key and its argument when something must be shown to the user.</summary>
+    public event Action<string, string> Failed;
+
+    /// <summary>Raised with a SpeechToTextUI key and its arguments for messages that are not errors.</summary>
+    public event Action<string, object[]> Noticed;
+
+    /// <summary>Raised after another file was opened; row numbers from the previous one are void.</summary>
+    public event Action Loaded;
+
+    public bool IsLoaded => gradebook != null;
 
     // Expose for other scripts or UI
     public List<int> DesiredColumns => desiredColumns;
     public int StartRowIndex => startRowIndex;
     public int IdColumnIndex => idColumnIndex;
     public int GradeColumnIndex => gradeColumnIndex;
-    public void SetIdColumnIndex(int idx)    => idColumnIndex    = idx;
-    public void SetNameColumnIndex(int idx)  => nameColumnIndex  = idx;
-    public void SetGradeColumnIndex(int idx) => gradeColumnIndex = idx;
+    public void SetIdColumnIndex(int idx)    { idColumnIndex    = idx; RememberColumns(); }
+    public void SetNameColumnIndex(int idx)  { nameColumnIndex  = idx; RememberColumns(); }
+    public void SetGradeColumnIndex(int idx) { gradeColumnIndex = idx; RememberColumns(); }
+
+    private void RememberColumns()
+    {
+        if (gradebook != null) SavedSettings.SetColumnsFor(gradebook.FilePath, idColumnIndex, nameColumnIndex, gradeColumnIndex);
+    }
+
+    public void SetColumnDisplayed(int column, bool displayed)
+    {
+        desiredColumns.Remove(column);
+        if (displayed) desiredColumns.Add(column);
+        desiredColumns.Sort();
+        SavedSettings.SetDisplayedColumns(desiredColumns);
+        RefreshDisplay();
+    }
 
     private void Awake()
     {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        desiredColumns = SavedSettings.DisplayedColumns(desiredColumns);
         FileBrowser.SetFilters(true, new FileBrowser.Filter("Excel Files", ".xls", ".xlsx"));
         FileBrowser.SetDefaultFilter(".xlsx");
         openExcelButton.onClick.AddListener(ShowFileDialog);
@@ -104,31 +105,17 @@ public class ExcelLoader : MonoBehaviour
 
     private void UndoLastChange()
     {
-        if (undoStack.Count == 0)
-        {
-            Debug.Log("Nothing to undo.");
-            return;
-        }
+        if (gradebook == null || !gradebook.Undo()) return;
 
-        var change = undoStack.Pop();
-        // revert the sheet
-        var row = sheet.GetRow(change.RowIndex) ?? sheet.CreateRow(change.RowIndex);
-        var cell = row.GetCell(change.ColIndex) ?? row.CreateCell(change.ColIndex);
-        cell.SetCellValue(change.OldValue);
+        RefreshDisplay();
+        UpdateUndoButton();
+        autoSaveController.TriggerAutoSave();
+    }
 
-        // revert the DataTable
-        if (currentTable != null
-            && change.RowIndex < currentTable.Rows.Count
-            && change.ColIndex < currentTable.Columns.Count)
-        {
-            currentTable.Rows[change.RowIndex][change.ColIndex] = change.OldValue;
-        }
-
-        PopulateGrid(currentTable);
-        Debug.Log($"Undid change at row {change.RowIndex + 1}, col {change.ColIndex + 1}: restored '{change.OldValue}'");
-
-        // disable if we're out of history
-        undoButton.interactable = (undoStack.Count > 0);
+    private void UpdateUndoButton()
+    {
+        if (undoButton != null)
+            undoButton.interactable = gradebook != null && gradebook.CanUndo;
     }
 
     private void ShowFileDialog()
@@ -152,30 +139,32 @@ public class ExcelLoader : MonoBehaviour
 
     private void OnSaveButtonClicked()
     {
-        if (string.IsNullOrEmpty(currentFilePath) || workbook == null)
+        if (TrySave()) Noticed?.Invoke("saved", new object[0]);
+    }
+
+    private bool TrySave()
+    {
+        if (gradebook == null)
         {
-            Debug.LogError("No file loaded to save!");
-            return;
+            Failed?.Invoke("no_file", null);
+            return false;
         }
 
         try
         {
-            using (var fs = new FileStream(currentFilePath, FileMode.Create, FileAccess.Write))
-            {
-                workbook.Write(fs);
-            }
-            Debug.Log("Excel file saved to disk.");
+            gradebook.Save();
+            return true;
         }
         catch (Exception ex)
         {
             Debug.LogError($"Failed to save Excel file: {ex.Message}");
+            Failed?.Invoke("save_failed", null);
+            return false;
         }
     }
 
-    public void SaveFile()
-    {
-        OnSaveButtonClicked();
-    }
+    /// <summary>Saves without reporting success, for auto-save.</summary>
+    public void SaveFile() => TrySave();
 
 
 
@@ -183,35 +172,39 @@ public class ExcelLoader : MonoBehaviour
     {
         try
         {
-            currentFilePath = filePath;
-            using (var stream = File.Open(filePath, FileMode.Open, FileAccess.Read))
-            using (var reader = ExcelReaderFactory.CreateReader(stream))
+            gradebook = Gradebook.Load(filePath);
+            bool recognised = ApplyDetectedLayout();
+            PopulateGrid();
+            UpdateUndoButton();
+            Loaded?.Invoke();
+            Noticed?.Invoke(recognised ? "columns_found" : "columns_check", new object[]
             {
-                var config = new ExcelDataSetConfiguration
-                {
-                    UseColumnDataType = false,
-                    ConfigureDataTable = _ => new ExcelDataTableConfiguration { UseHeaderRow = false }
-                };
-                var dataSet = reader.AsDataSet(config);
-                if (dataSet.Tables.Count > 0)
-                    currentTable = dataSet.Tables[0];
-                else
-                {
-                    Debug.LogWarning("No worksheets found in Excel file.");
-                    return;
-                }
-            }
-
-            using (var fs = File.Open(filePath, FileMode.Open, FileAccess.Read))
-                workbook = WorkbookFactory.Create(fs);
-            sheet = workbook.GetSheetAt(0);
-
-            PopulateGrid(currentTable);
+                ColumnIndexToLetter(idColumnIndex), ColumnIndexToLetter(nameColumnIndex), ColumnIndexToLetter(gradeColumnIndex)
+            });
         }
         catch (Exception ex)
         {
             Debug.LogError($"Failed to load Excel file: {ex.Message}");
+            Failed?.Invoke(ex is IOException ? "load_failed" : "load_invalid", null);
         }
+    }
+
+    /// <summary>Uses the columns chosen earlier for this file, or else the ones it names itself. What is not recognised keeps its current setting.</summary>
+    /// <returns>Whether all three columns are known.</returns>
+    private bool ApplyDetectedLayout()
+    {
+        var layout = HeaderDetector.Detect(gradebook);
+        startRowIndex = layout.HeaderRow + 1 ?? 0; // without headers show every row, so nobody is left out
+        var chosen = SavedSettings.ColumnsFor(gradebook.FilePath);
+        idColumnIndex = chosen?[0] ?? layout.IdColumn ?? idColumnIndex;
+        nameColumnIndex = chosen?[1] ?? layout.NameColumn ?? nameColumnIndex;
+        gradeColumnIndex = chosen?[2] ?? layout.GradeColumn ?? gradeColumnIndex;
+
+        foreach (int column in new[] { idColumnIndex, nameColumnIndex, gradeColumnIndex })
+            if (!desiredColumns.Contains(column))
+                desiredColumns.Add(column);
+        desiredColumns.Sort();
+        return chosen != null || layout.IsComplete;
     }
 
     /// <summary>
@@ -220,11 +213,11 @@ public class ExcelLoader : MonoBehaviour
     public void RefreshDisplay()
     {
          Debug.Log($"[ExcelLoader] RefreshDisplay() called; DesiredColumns now = [{string.Join(",", desiredColumns)}]");
-        if (currentTable != null)
-            PopulateGrid(currentTable);
+        if (gradebook != null)
+            PopulateGrid();
     }
 
-    private void PopulateGrid(DataTable table)
+    private void PopulateGrid()
 {
     // 1) clear out old
     foreach (Transform child in gridContent) Destroy(child.gameObject);
@@ -235,7 +228,6 @@ public class ExcelLoader : MonoBehaviour
     grid.constraintCount = desiredColumns.Count + 1;
 
     int dataRowStart = startRowIndex;
-    int dataRowCount = table.Rows.Count - dataRowStart;
 
     // --- HEADER ROW (y = –1) ---
 
@@ -247,7 +239,7 @@ public class ExcelLoader : MonoBehaviour
     // 3b) column letters (or placeholders)
     foreach (int c in desiredColumns)
     {
-        if (c >= 0 && c < table.Columns.Count)
+        if (c >= 0 && c < gradebook.ColumnCount)
         {
             // real header
             string letter = ColumnIndexToLetter(c);
@@ -264,7 +256,7 @@ public class ExcelLoader : MonoBehaviour
     }
 
     // --- DATA ROWS ---
-    for (int r = dataRowStart; r < table.Rows.Count; r++)
+    for (int r = dataRowStart; r < gradebook.RowCount; r++)
     {
         // 4a) row‐header (always exists)
         int displayNumber = (r - dataRowStart) + 1;
@@ -274,11 +266,11 @@ public class ExcelLoader : MonoBehaviour
         // 4b) data columns or placeholders
         foreach (int c in desiredColumns)
         {
-            if (c >= 0 && c < table.Columns.Count)
+            if (c >= 0 && c < gradebook.ColumnCount)
             {
                 var cellGO = Instantiate(editableCellPrefab, gridContent);
                 var ctrl   = cellGO.GetComponent<CellController>();
-                ctrl.Initialize(r, c, table.Rows[r][c]?.ToString());
+                ctrl.Initialize(r, c, gradebook.GetText(r, c));
             }
             else
             {
@@ -304,116 +296,35 @@ private string ColumnIndexToLetter(int columnIndex)
 }
 
 
-    public int FindRowById(string id)
-    {
-        if (currentTable == null)
-            return -1;
-        for (int i = startRowIndex; i < currentTable.Rows.Count; i++)
-        {
-            var cellValue = currentTable.Rows[i][idColumnIndex]?.ToString() ?? string.Empty;
-            if (cellValue.EndsWith(id, StringComparison.Ordinal))
-                return i;
-        }
-        return -1;
-    }
+    public List<int> FindRowsByName(string query)
+        => StudentMatcher.FindByName(GetColumn(nameColumnIndex), query).Select(i => i + startRowIndex).ToList();
 
-    public List<int> FindRowsBySurname(string fragment)
-{
-    var results = new List<int>();
-    var fuzzy   = new List<(int row,int dist)>();
-    if (currentTable == null) return results;
+    public List<int> FindRowsById(string query)
+        => StudentMatcher.FindById(GetColumn(idColumnIndex), query).Select(i => i + startRowIndex).ToList();
 
-    // 1) normalize the search term
-    string cleanFrag = CleanString(fragment);
-    // 2) pick a max edit distance
-    int dynamicMax = Math.Min(6, Math.Max(1, (int)Math.Ceiling(cleanFrag.Length * 0.5)));
-
-    for (int i = startRowIndex; i < currentTable.Rows.Count; i++)
-    {
-        // pull out just the first word (surname)
-        var raw = currentTable.Rows[i][nameColumnIndex]?.ToString() ?? "";
-        var surname = raw.Split(new[]{' '}, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
-        string cell = CleanString(surname);
-
-        // substring match?
-        if (cell.Contains(cleanFrag))
-        {
-            results.Add(i);
-        }
-        else
-        {
-            // otherwise compute edit distance
-            int d = ComputeLevenshteinDistance(cell, cleanFrag);
-            if (d <= dynamicMax)
-                fuzzy.Add((i,d));
-        }
-    }
-
-    // 3) tack on fuzzy matches in order of closeness
-    foreach (var f in fuzzy.OrderBy(x => x.dist))
-        results.Add(f.row);
-
-    return results;
-}
-
-
-
-    /// <summary>
-    /// Retrieves the grade value for a given table row, using the configured grade column.
-    /// </summary>
-    public string GetGradeForRow(int rowIndex)
-    {
-        if (currentTable == null || rowIndex < startRowIndex || rowIndex >= currentTable.Rows.Count)
-            return string.Empty;
-        return currentTable.Rows[rowIndex][gradeColumnIndex]?.ToString() ?? string.Empty;
-    }
+    private List<string> GetColumn(int columnIndex)
+        => gradebook?.GetColumn(columnIndex, startRowIndex) ?? new List<string>();
 
     public void UpdateCell(int rowIndex, int colIndex, string newValue)
     {
-        if (sheet == null || workbook == null || string.IsNullOrEmpty(currentFilePath))
+        if (gradebook == null)
         {
             Debug.LogError("No workbook loaded. Cannot update cell.");
             return;
         }
 
-        // --- capture old value ---
-        var row = sheet.GetRow(rowIndex) ?? sheet.CreateRow(rowIndex);
-        var cell = row.GetCell(colIndex) ?? row.CreateCell(colIndex);
-        string oldValue = cell.ToString();
-        undoStack.Push(new Change
-        {
-            RowIndex = rowIndex,
-            ColIndex = colIndex,
-            OldValue = oldValue
-        });
+        var outcome = gradebook.Edit(rowIndex, colIndex, newValue, colIndex == gradeColumnIndex);
+        if (outcome == EditOutcome.Unchanged) return;
 
-        // --- now apply the new one ---
-        if (double.TryParse(newValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var d))
+        RefreshDisplay(); // also puts the old value back after a rejected edit
+        if (outcome == EditOutcome.Rejected)
         {
-            cell.SetCellValue(d);      // writes as a numeric cell
-            
-
-        }
-        else
-        {
-            cell.SetCellValue(newValue); // fallback to text
+            Failed?.Invoke("invalid_grade", newValue);
+            return;
         }
 
-
-        // also update your in-memory DataTable
-        if (currentTable != null
-            && rowIndex < currentTable.Rows.Count
-            && colIndex < currentTable.Columns.Count)
-        {
-            currentTable.Rows[rowIndex][colIndex] = newValue;
-        }
-
-        PopulateGrid(currentTable);
-        Debug.Log($"Cell updated in-memory at row {rowIndex + 1}, col {colIndex + 1} => {newValue}");
-        autoSaveController.TriggerAutoSave(); // call your auto-save logic
-                                              // enable Undo button now that we have history
-        if (undoButton != null)
-            undoButton.interactable = true;
+        UpdateUndoButton();
+        autoSaveController.TriggerAutoSave();
     }
 
 
@@ -423,160 +334,10 @@ private string ColumnIndexToLetter(int columnIndex)
     }
 
     /// <summary>
-    /// Returns zero-based sheet row indices whose Column0 text contains or ends with partialId.
-    /// </summary>
-    // 1) Single-arg overload, uses the configured field:
-public List<int> FindRowsByPartialId(string fragment)
-    => FindRowsByPartialId(fragment, idColumnIndex);
-
-    // 2) The real implementation (no default!):
-    public List<int> FindRowsByPartialId(string partialId, int idColumnIndex)
-    {
-        var matches = new List<int>();
-        if (currentTable == null) return matches;
-
-        for (int i = startRowIndex; i < currentTable.Rows.Count; i++)
-        {
-            var cell = currentTable.Rows[i][idColumnIndex]?.ToString() ?? "";
-            if (cell.Contains(partialId) || cell.EndsWith(partialId, StringComparison.Ordinal))
-                matches.Add(i);
-        }
-        return matches;
-    }
-
-    /// <summary>
-/// Returns zero-based sheet row indices whose ID (digits only) is within a small
-/// Levenshtein distance of the spoken query—great for catching missing leading zeros.
-/// </summary>
-/// <summary>
-/// Fuzzy search numeric IDs: returns rows whose ID string (digits only) is within
-/// a small Levenshtein distance of the query.
-/// </summary>
-public List<int> FindRowsByFuzzyId(string idQuery, int idColumn = -1)
-{
-    if (idColumn < 0) idColumn = idColumnIndex;
-
-    var results = new List<(int row, int dist)>();
-    if (currentTable == null) return new List<int>();
-
-    // clean query down to digits only
-    string q = Regex.Replace(idQuery, @"\D", "");
-    if (q.Length == 0) return new List<int>();
-
-    for (int i = startRowIndex; i < currentTable.Rows.Count; i++)
-    {
-        // get the cell digits
-        string cell = Regex.Replace(currentTable.Rows[i][idColumn]?.ToString() ?? "", @"\D", "");
-        if (cell.Length == 0) continue;
-
-        int d = ComputeLevenshteinDistance(cell, q);
-        // Choose a threshold that’s generous: up to the length of the query,
-        // or up to half the cell length, whichever is larger
-        int thresh = Math.Max(q.Length, cell.Length / 2);
-        if (d <= thresh)
-            results.Add((i, d));
-    }
-
-    // sort by closest distance first
-    return results
-           .OrderBy(p => p.dist)
-           .Select(p => p.row)
-           .ToList();
-}
-
-
-
-    /// <summary>
-    /// Returns zero-based sheet row indices whose Column1 contains the given name fragment.
-    /// </summary>
-    /// <summary>
-    /// Fallback to use the configured nameColumnIndex.
-    /// </summary>
-    public List<int> FindRowsByPartialName(string fragment)
-        => FindRowsByPartialName(fragment, nameColumnIndex);
-
-/// <summary>
-/// Full fuzzy‐search implementation, with an explicit column index.
-/// </summary>
-public List<int> FindRowsByPartialName(string nameFragment, int nameColumnIndex)
-{
-    var results = new List<int>();
-    var fuzzy   = new List<(int row, int dist)>();
-    if (currentTable == null) return results;
-
-    // 1) Normalize the fragment
-    string cleanFrag = CleanString(nameFragment);
-
-    // 2) Dynamically pick a max distance:
-    int dynamicMax = Math.Min(6, Math.Max(1, (int)Math.Ceiling(cleanFrag.Length * 0.5)));
-
-    for (int i = startRowIndex; i < currentTable.Rows.Count; i++)
-    {
-        string raw  = currentTable.Rows[i][nameColumnIndex]?.ToString() ?? "";
-        string cell = CleanString(raw);
-
-        if (cell.Contains(cleanFrag))
-            results.Add(i);
-        else
-        {
-            int d = ComputeLevenshteinDistance(cell, cleanFrag);
-            if (d <= dynamicMax) fuzzy.Add((i, d));
-        }
-    }
-
-    // 3) Append fuzzy matches sorted by closeness
-    foreach (var pair in fuzzy.OrderBy(x => x.dist))
-        results.Add(pair.row);
-
-    return results;
-}
-
-
-    private static string CleanString(string input)
-    {
-        // uppercase, strip punctuation, collapse spaces
-        var s = Regex.Replace(input.ToUpperInvariant(), @"[^\p{L}\p{N}\s]+", "");
-        return Regex.Replace(s, @"\s+", " ").Trim();
-    }
-
-    private static int ComputeLevenshteinDistance(string s, string t)
-    {
-        int n = s.Length, m = t.Length;
-        if (n == 0) return m;
-        if (m == 0) return n;
-
-        var d = new int[n + 1, m + 1];
-        for (int i = 0; i <= n; i++) d[i, 0] = i;
-        for (int j = 0; j <= m; j++) d[0, j] = j;
-
-        for (int i = 1; i <= n; i++)
-            for (int j = 1; j <= m; j++)
-            {
-                int cost = (s[i - 1] == t[j - 1]) ? 0 : 1;
-                d[i, j] = new[] {
-            d[i - 1, j] + 1,
-            d[i, j - 1] + 1,
-            d[i - 1, j - 1] + cost
-        }.Min();
-            }
-
-        return d[n, m];
-    }
-
-
-    /// <summary>
     /// Helper to read any cell's current string.
     /// </summary>
     public string GetCellValue(int rowIndex, int colIndex)
-    {
-        if (currentTable == null
-         || rowIndex < 1
-         || rowIndex >= currentTable.Rows.Count
-         || colIndex < 0
-         || colIndex >= currentTable.Columns.Count)
-            return "";
-        return currentTable.Rows[rowIndex][colIndex]?.ToString() ?? "";
-    }
+        => gradebook?.GetText(rowIndex, colIndex) ?? "";
 
 
 }

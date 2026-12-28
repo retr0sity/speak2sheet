@@ -1,6 +1,7 @@
 // SpeechToTextManager.cs
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 using System;
 using System.IO;
@@ -14,6 +15,7 @@ using Debug = UnityEngine.Debug;
 using System.Linq;
 using System.Globalization;
 using SimpleFileBrowser;
+using Speak2Sheet;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 
@@ -35,10 +37,6 @@ public class SpeechToTextManager : MonoBehaviour
     [SerializeField] private int sampleRate = 16000;
     [SerializeField] private int maxDurationSec = 60;
 
-    [Header("Whisper Paths & Settings")]
-    [SerializeField] private string grammarFileName = "grades.gbnf";
-    [SerializeField][Range(0, 200)] private int grammarPenalty = 100;
-
     [Header("Excel Integration")]
     [SerializeField] private ExcelLoader excelLoader;
 
@@ -51,16 +49,25 @@ public class SpeechToTextManager : MonoBehaviour
     [SerializeField] private Button selectModelButton;     // “Choose Model…” button
     [SerializeField] private TMP_Text modelPathText;       // displays current model path
 
+    [Header("Speech Language")]
+    [SerializeField] private TMP_Dropdown speechLanguageDropdown;
+
     [Header("Localized Messages")]
     [SerializeField] private LocalizedString transcribingMessage;
     [SerializeField] private LocalizedString selectMessage;
 
 
+    // Languages the number words and name matching support, as Whisper codes. Greek is the default.
+    private static readonly string[] SpeechLanguages = { "el", "en" };
+    private static readonly List<string> SpeechLanguageNames = new List<string> { "Ελληνικά", "English" };
+    private const string SpeechLanguageKey = "SpeechLanguage";
+    private int speechLanguage;
+
     private string whisperExePath;
     private string modelBinPath;
-    private string grammarFilePath;
 
     private bool isRecording;
+    private float recordingStarted;
     private AudioClip clip;
     private CancellationTokenSource cts;
     private Mode currentMode = Mode.SelectingEntry;
@@ -73,7 +80,7 @@ public class SpeechToTextManager : MonoBehaviour
     private void Awake()
     {
         InitializeWhisperPaths();
-        InitializeGrammarFile();
+        if (File.Exists(SavedSettings.ModelPath)) modelBinPath = SavedSettings.ModelPath;
     }
 
     private void Start()
@@ -90,14 +97,44 @@ public class SpeechToTextManager : MonoBehaviour
 
         // wire up the user-override button
         selectModelButton.onClick.AddListener(OnSelectModelClicked);
+        speechLanguage = Mathf.Max(0, Array.IndexOf(SpeechLanguages, PlayerPrefs.GetString(SpeechLanguageKey, SpeechLanguages[0])));
+        speechLanguageDropdown.ClearOptions();
+        speechLanguageDropdown.AddOptions(SpeechLanguageNames);
+        speechLanguageDropdown.SetValueWithoutNotify(speechLanguage);
+        speechLanguageDropdown.onValueChanged.AddListener(OnSpeechLanguageChanged);
+
+        excelLoader.Failed += ShowError;
+        excelLoader.Loaded += OnGradebookLoaded;
+        excelLoader.Noticed += ShowNotice;
     }
     
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Space))
+        // Unity stops the microphone at the limit by itself; without this the recording would be lost.
+        if (isRecording && Time.realtimeSinceStartup - recordingStarted >= maxDurationSec)
+            StopRecording();
+
+        if (Input.GetKeyDown(KeyCode.Space) && !FileBrowser.IsOpen && !IsTyping())
         {
             OnRecordButtonClicked();
         }
+    }
+
+    // A student picked in the previous file must not receive a grade in this one.
+    private void OnGradebookLoaded()
+    {
+        cts?.Cancel();
+        currentMode = Mode.SelectingEntry;
+        selectedRowIndex = -1;
+        foreach (Transform child in resultsContent)
+            Destroy(child.gameObject);
+        resultsPanel.SetActive(false);
+    }
+
+    private static bool IsTyping()
+    {
+        var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+        return selected != null && selected.TryGetComponent(out TMP_InputField field) && field.isFocused;
     }
 
     private void OnSelectStringChanged(string localized)
@@ -119,6 +156,12 @@ public class SpeechToTextManager : MonoBehaviour
     }
 
 
+    private void OnSpeechLanguageChanged(int index)
+    {
+        speechLanguage = index;
+        PlayerPrefs.SetString(SpeechLanguageKey, SpeechLanguages[index]);
+    }
+
     private void OnSelectModelClicked()
     {
         // ensure only .bin model files are shown
@@ -132,6 +175,7 @@ public class SpeechToTextManager : MonoBehaviour
                 if (File.Exists(chosen))
                 {
                     modelBinPath = chosen;
+                    SavedSettings.ModelPath = chosen;
                     modelPathText.text = Path.GetFileName(chosen);
                     Debug.Log($"[Whisper] User selected model: {chosen}");
                 }
@@ -202,19 +246,6 @@ public class SpeechToTextManager : MonoBehaviour
         modelBinPath = bins[0];
     }
 
-    private void InitializeGrammarFile()
-    {
-        string src = Path.Combine(Application.streamingAssetsPath, "models", grammarFileName);
-        if (!File.Exists(src))
-        {
-            Debug.LogError($"[Whisper] Grammar file not found: {src}");
-            return;
-        }
-        grammarFilePath = Path.Combine(Application.persistentDataPath, grammarFileName);
-        if (!File.Exists(grammarFilePath))
-            File.Copy(src, grammarFilePath, true);
-    }
-
     private void UpdateUI()
     {
         recordButtonText.text = isRecording ? L("stop") : L("start");
@@ -225,23 +256,39 @@ public class SpeechToTextManager : MonoBehaviour
     {
         if (isRecording) StopRecording();
         else StartRecording();
-        isRecording = !isRecording;
-        UpdateUI();
     }
 
     private void StartRecording()
     {
+        string problem = !excelLoader.IsLoaded ? "no_file"
+            : string.IsNullOrEmpty(whisperExePath) ? "whisper_missing"
+            : !File.Exists(modelBinPath) ? "model_missing"
+            : null;
+        if (problem != null)
+        {
+            ShowError(problem);
+            return;
+        }
+
         if (Microphone.devices.Length == 0)
         {
             ShowError("mic_missing");
             return;
         }
         clip = Microphone.Start(null, false, maxDurationSec, sampleRate);
+        recordingStarted = Time.realtimeSinceStartup;
+        isRecording = true;
+        UpdateUI();
     }
 
     private void StopRecording()
     {
-        int pos = Microphone.GetPosition(null);
+        // Update first, so that a message set below stays visible
+        isRecording = false;
+        UpdateUI();
+
+        // The position is 0 again once Unity has stopped at the limit; the clip is full then.
+        int pos = Microphone.IsRecording(null) ? Microphone.GetPosition(null) : clip.samples;
         Microphone.End(null);
 
         if (pos <= 0)
@@ -265,8 +312,14 @@ public class SpeechToTextManager : MonoBehaviour
             }
         }
 
+        if (!SpeechDetector.HasSpeech(mono, sampleRate))
+        {
+            ShowError("no_audio");
+            return;
+        }
+
         string wavPath = Path.Combine(Application.persistentDataPath, "recording.wav");
-        statusText.text = "saving";
+        statusText.text = L("saving");
         Task.Run(() => WriteWavFile(wavPath, mono, 1, sampleRate))
             .ContinueWith(_ => _ = TranscribeAsync(wavPath), TaskScheduler.FromCurrentSynchronizationContext());
     }
@@ -328,18 +381,19 @@ public class SpeechToTextManager : MonoBehaviour
             if (m.Success) lines.Add(m.Groups[1].Value.Trim());
         }
         string clean = string.Join(" ", lines);
-        statusText.text = "done";
+        statusText.text = L("done");
         Debug.Log($"[Whisper] {clean}");
         ProcessTranscript(clean);
     }
     catch (OperationCanceledException)
     {
-        statusText.text = "cancel";
+        statusText.text = L("cancel");
         currentStatusKey = "Idle";
     }
     catch (Exception e)
     {
-        ShowError("transcription_failed", e.Message);
+        Debug.LogException(e);
+        ShowError("transcription_failed");
         currentStatusKey = "Idle";
     }
     finally
@@ -363,10 +417,8 @@ public class SpeechToTextManager : MonoBehaviour
         {
             string modelArg = modelBinPath.Replace("\\", "/");
             string fileArg = filePath.Replace("\\", "/");
-            string grammarArg = grammarFilePath != null
-                ? $" --grammar \"{grammarFilePath.Replace("\\", "/")}\" --grammar-penalty {grammarPenalty}"
-                : string.Empty;
-            string args = $"-m \"{modelArg}\"{grammarArg} -f \"{fileArg}\" -l el";
+            int threads = Mathf.Clamp(Environment.ProcessorCount, 1, 16); // Whisper itself only uses 4
+            string args = $"-m \"{modelArg}\" -t {threads} -f \"{fileArg}\" -l {SpeechLanguages[speechLanguage]}";
             Debug.Log($"[Whisper] Executing: {whisperExePath} {args}");
             var psi = new ProcessStartInfo
             {
@@ -380,10 +432,11 @@ public class SpeechToTextManager : MonoBehaviour
                 StandardErrorEncoding = Encoding.UTF8
             };
             var sb = new StringBuilder();
+            string lastError = "";
             using (var proc = new Process { StartInfo = psi, EnableRaisingEvents = true })
             {
                 proc.OutputDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) lock (sb) sb.AppendLine(e.Data); };
-                proc.ErrorDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) lock (sb) sb.AppendLine(e.Data); };
+                proc.ErrorDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) lastError = e.Data; };
                 proc.Start();
                 proc.BeginOutputReadLine();
                 proc.BeginErrorReadLine();
@@ -395,85 +448,25 @@ public class SpeechToTextManager : MonoBehaviour
                         token.ThrowIfCancellationRequested();
                     }
                 }
+                proc.WaitForExit(); // also waits for the redirected output to be fully read
+                if (proc.ExitCode != 0)
+                    throw new InvalidOperationException(lastError);
                 return sb.ToString();
             }
         }, token);
     }
 
-    private static readonly Dictionary<string, string> NumberMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-    {
-        {"κομμα", "."}, {"κομα", "."}, {"κωμμα", "."}, {"κωμα", "."}, {"κόμμα", "."}, {"κόμα", "."}, {"κώμμα", "."}, {"κώμα", "."},
-        {",", "."}, {".", "."},
-        { "0","0"}, {"μηδέν","0"}, {"μηδεν","0"},
-        {"1","1"}, {"ένα","1"}, {"ενα","1"},
-        {"2","2"}, {"δύο","2"}, {"δυο","2"}, {"βιώ","2"}, {"βιο","2"}, {"βιω", "2"},
-        {"3","3"}, {"τρία","3"}, {"τρια","3"}, {"τρι", "3"}, {"τριε", "3"},
-        {"4","4"}, {"τέσσερα","4"}, {"τεσσερα","4"}, {"τεσσερις","4"}, {"τεσερα","4"}, 
-        {"5","5"}, {"πέντε","5"}, {"πεντε","5"},
-        {"6","6"}, {"έξι","6"}, {"εξι","6"}, {"εκσι","6"}, {"έκσι","6"},
-        {"7","7"}, {"εφτά","7"}, {"επτά","7"}, {"επτα","7"}, {"εφτα","7"}, {"ευτα","7"},
-        {"8","8"}, {"οκτώ","8"}, {"οκτω","8"}, {"οχτώ", "8"}, {"οχτω","8"},
-        {"9","9"}, {"εννέα","9"}, {"εννεα","9"}, {"εννια","9"}, {"εννιά","9"}, {"ενιά","9"}, {"ενια","9"},
-        {"10","10"}, {"δέκα","10"}, {"δεκα","10"},
-        {"11","11"}, {"έντεκα","11"}, {"εντεκα","11"},
-        {"12","12"}, {"δώδεκα","12"}, {"δουδεκα","12"}, {"δωδεκα","12"},
-        {"13","13"}, {"δεκατρία","13"}, {"δεκατρια","13"},
-        {"14","14"}, {"δεκατέσσερα","14"}, {"δεκατεσσερα","14"},
-        {"15","15"}, {"δεκαπέντε","15"}, {"δεκαπεντε","15"},
-        {"16","16"}, {"δεκαέξι","16"}, {"δεκαεξι","16"},
-        {"17","17"}, {"δεκαεπτά","17"}, {"δεκαεφτα","17"}, {"δεκαεπτα","17"}, {"δεκαεφτά", "17"},
-        {"18","18"}, {"δεκαοκτώ","18"}, {"δεκαοκτω","18"}, {"δεκαοχτώ","18"}, {"δεκαοχτω","18"},
-        {"19","19"}, {"δεκαεννιά","19"}, {"δεκαεννια","19"}, {"δεκαεννέα","19"}, {"δεκαεννεα","19"},
-        {"20","20"}, {"είκοσι","20"}, {"εικοσι","20"},
-        {"30","30"}, {"τριάντα","30"}, {"τριαντα","30"}, {"τριάτα","30"}, {"τριατα","30"},
-        {"40","40"}, {"σαράντα","40"}, {"σαραντα","40"},
-        {"50","50"}, {"πενήντα","50"}, {"πενηντα","50"},
-        {"60","60"}, {"εξήντα","60"}, {"εξηντα","60"},
-        {"70","70"}, {"εβδομήντα","70"}, {"εβδομηντα","70"},
-        {"80","80"}, {"ογδόντα","80"}, {"ογδοντα","80"},
-        {"90","90"}, {"ενενήντα","90"}, {"ενενηντα","90"}
-    };
-
-    /// <summary>
-/// Turns a transcript of Greek number‐words (and mixed digits) into one digit string.
-/// E.g. "ένα τριάντα εφτά" => "137", "2.30.1" => "2301"
-/// </summary>
-    private string ExtractIdDigits(string transcript)
-    {
-        // 1) strip accents
-        transcript = transcript
-        .Normalize(NormalizationForm.FormD)
-        .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-        .Aggregate("", (s, c) => s + c);
-
-        // 2) split on anything but letters, digits or dot
-        var tokens = Regex
-        .Split(transcript.ToUpperInvariant(), @"[^\p{L}\p{N}\.]+")
-        .Where(t => t.Length > 0);
-
-        var digitChars = new List<string>();
-        foreach (var tok in tokens)
-        {
-            // A) exact digits or decimals → strip non‐digits
-            if (Regex.IsMatch(tok, @"^\d+(\.\d+)?$"))
-            {
-                // remove dots for ID
-                digitChars.AddRange( tok.Where(char.IsDigit).Select(c=>c.ToString()) );
-            }
-            // B) number‐words → map via NumberMap
-            else if (NumberMap.TryGetValue(tok, out var val))
-            {
-                digitChars.Add(val);
-            }
-        }
-
-        return string.Concat(digitChars);
-    }
-
-
     private void ProcessTranscript(string transcript)
     {
         currentStatusKey = "Idle";
+
+        transcript = TextNormalizer.RemoveAnnotations(transcript);
+        if (!transcript.Any(char.IsLetterOrDigit))
+        {
+            ShowError("no_audio");
+            return;
+        }
+
         if (currentMode == Mode.SelectingEntry)
             HandleSelectionTranscript(transcript);
         else
@@ -489,24 +482,13 @@ public class SpeechToTextManager : MonoBehaviour
             .ToUpperInvariant();
 
         // 2) extract any digits or number-words from the cleaned string:
-        var idQuery = ExtractIdDigits(transcript);
-        idQuery = Regex.Replace(idQuery, @"\D+", "");
+        var idQuery = SpokenNumbers.ExtractIdDigits(transcript);
         List<int> matches;
 
         if (!string.IsNullOrEmpty(idQuery))
-        {
-            // exact/partial
-            matches = excelLoader.FindRowsByPartialId(idQuery);
-            // if none, use fuzzy with our looser threshold
-            if (matches.Count == 0)
-                matches = excelLoader.FindRowsByFuzzyId(idQuery);
-        }
+            matches = excelLoader.FindRowsById(idQuery);
         else
-        {
-            // name lookup…
-            matches = excelLoader.FindRowsBySurname(clean);
-            // if none, use fuzzy with our looser threshold
-        }
+            matches = excelLoader.FindRowsByName(clean);
 
 
 
@@ -581,27 +563,22 @@ public class SpeechToTextManager : MonoBehaviour
 
     // switch to grade‐recording mode
     currentMode = Mode.RecordingGrade;
-    isRecording = false;
     StartRecording();
-    isRecording = true;
-    UpdateUI();
 }
 
 
 
     private void HandleGradeTranscript(string transcript)
     {
-        var grade = ExtractGradeOnly(transcript);
-        Debug.Log($"[Debug] extracted grade: '{grade}'");
-
-        if (string.IsNullOrEmpty(grade))
+        if (!SpokenNumbers.TryParseGrade(transcript, out decimal value))
         {
-            statusText.text = "tryagain";
+            statusText.text = L("tryagain");
             // stay in RecordingGrade so the next Record click will try again
             return;
         }
 
-        excelLoader.UpdateCell(selectedRowIndex, excelLoader.GradeColumnIndex, grade);
+        string grade = value.ToString("0.##", CultureInfo.InvariantCulture);
+        int gradedRow = selectedRowIndex;
         // un‐highlight & re‐enable all entries
         foreach (Transform child in resultsContent)
         {
@@ -615,123 +592,14 @@ public class SpeechToTextManager : MonoBehaviour
         selectedRowIndex = -1;
 
         statusText.text = $"{L("wrote")} {grade}";
-        Debug.Log($"[Whisper] Set grade for row {selectedRowIndex} to {grade}");
+        excelLoader.UpdateCell(gradedRow, excelLoader.GradeColumnIndex, grade); // may replace the status with an error
 
-        currentMode = Mode.SelectingEntry;
-        selectedRowIndex = -1;
         foreach (Transform child in resultsContent)
             Destroy(child.gameObject);
     }
 
 
-    /// <summary>
-    /// Cleans & returns the first numeric token (integer or decimal) from the transcript,
-    /// or null if none found.
-    /// </summary>
-    private string ExtractGradeOnly(string transcript)
-{
-    // 0) first look for an explicit digit‐dot‐digit or digit‐comma‐digit sequence:
-    //    e.g. “3.2”, “3,2”, “3 , 2”
-    var m0 = Regex.Match(transcript, @"\b(\d+)[\.,]\s*(\d+)\b");
-    if (m0.Success)
-        return $"{m0.Groups[1].Value}.{m0.Groups[2].Value}";
-
-    // 0.1) then look for two number‐words separated by comma/period:
-    //     e.g. “τέσσερα, τρία” or “τρία. δύο”
-    var mw = Regex.Match(transcript, @"\b([^\d\W]+)[\.,]\s*([^\d\W]+)\b");
-    if (mw.Success)
-    {
-        var w1 = NormalizeToken(mw.Groups[1].Value);
-        var w2 = NormalizeToken(mw.Groups[2].Value);
-        if (NumberMap.TryGetValue(w1, out var ip) && NumberMap.TryGetValue(w2, out var dp))
-            return $"{ip}.{dp}";
-    }
-
-    // 1) strip accents
-    transcript = transcript
-      .Normalize(NormalizationForm.FormD)
-      .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-      .Aggregate("", (s, c) => s + c);
-
-    // …and then your remaining steps (punctuation removal, ΚΟΜΜΑ splitting, fallback, etc.)…
-
-
-
-    // 2) remove unwanted punctuation
-    transcript = Regex.Replace(transcript, @"[^\p{L}\p{N}\.\s]+", " ");
-
-    // 3) uppercase
-    transcript = transcript.ToUpperInvariant();
-
-    // 3.5) isolate ΚΟΜΜΑ/ΚΟΜΑ when glued to words
-    transcript = Regex.Replace(transcript,
-        @"(?<=\p{L})(ΚΟΜΜΑ|ΚΟΜΑ)(?=\p{L})",
-        " $1 ");
-
-    // 4) split on whitespace
-    var rough = transcript
-        .Split(new[]{' ','\t','\n','\r'}, StringSplitOptions.RemoveEmptyEntries);
-
-    // 5) break apart any remaining glued ΚΟΜΜΑ+word tokens
-    var tokens = new List<string>();
-    foreach (var t in rough)
-    {
-        var m = Regex.Match(t, @"^(ΚΟΜΜΑ|ΚΟΜΑ)(.+)$");
-        if (m.Success)
-        {
-            tokens.Add(m.Groups[1].Value);
-            tokens.Add(m.Groups[2].Value);
-        }
-        else tokens.Add(t);
-    }
-
-    // 6) split on non‐letter/digit/dot to get rawTokens
-    var rawTokens = tokens
-        .SelectMany(t => Regex.Split(t, @"[^\p{L}\p{N}\.]+"))
-        .Where(t => t.Length > 0)
-        .ToList();
-
-    // 7) look for number • ΚΟΜΜΑ • number
-    for (int i = 0; i < rawTokens.Count - 2; i++)
-    {
-        var w1 = NormalizeToken(rawTokens[i]);
-        var w2 = NormalizeToken(rawTokens[i + 1]);
-        var w3 = NormalizeToken(rawTokens[i + 2]);
-
-        if ((w2 == "ΚΟΜΜΑ" || w2 == "ΚΟΜΑ")
-            && NumberMap.TryGetValue(w1, out var intPart)
-            && NumberMap.TryGetValue(w3, out var decPart))
-        {
-            return $"{intPart}.{decPart}";
-        }
-    }
-
-    // 8) fallback single‐token
-    foreach (var raw in rawTokens)
-    {
-        var tok = NormalizeToken(raw);
-        if (NumberMap.TryGetValue(tok, out var val))
-            return val;
-        if (Regex.IsMatch(tok, @"^\d+(\.\d+)?$"))
-            return tok;
-    }
-
-    return null;
-}
-
-
-
-/// <summary>
-/// Strip non-alphanumeric from ends, e.g. "'3." -> "3"
-/// </summary>
-private string NormalizeToken(string t)
-{
-    return Regex.Replace(t, @"^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$", "");
-}
-
-
-
-
+    private void ShowNotice(string key, object[] args) => statusText.text = string.Format(L(key), args);
 
     private void ShowError(string key, string arg = null)
     {
@@ -762,6 +630,12 @@ private string NormalizeToken(string t)
 
     private void OnDestroy()
     {
+        if (excelLoader != null)
+        {
+            excelLoader.Failed -= ShowError;
+            excelLoader.Loaded -= OnGradebookLoaded;
+            excelLoader.Noticed -= ShowNotice;
+        }
         LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         transcribingMessage.StringChanged -= value => statusText.text = value;
         selectMessage.StringChanged -= OnSelectStringChanged;
