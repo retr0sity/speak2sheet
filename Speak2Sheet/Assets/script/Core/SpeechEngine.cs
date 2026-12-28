@@ -20,7 +20,8 @@ namespace Speak2Sheet
         private IntPtr session;
 
         /// <param name="libraryFolder">Folder with the transcribe library and its ggml files.</param>
-        public SpeechEngine(string libraryFolder, string modelPath)
+        /// <param name="threads">How many processor threads to use; 0 picks one per core.</param>
+        public SpeechEngine(string libraryFolder, string modelPath, int threads = 0)
         {
             if (!File.Exists(modelPath)) throw new FileNotFoundException("Speech model not found", modelPath);
             library = Library.Load(libraryFolder);
@@ -30,7 +31,7 @@ namespace Speak2Sheet
             load.Backend = BackendCpu; // fast enough, and independent of graphics drivers
             var options = new SessionParams();
             library.InitSessionParams(ref options);
-            options.Threads = Math.Max(1, Math.Min(Environment.ProcessorCount / 2, 8)); // one per physical core
+            options.Threads = threads > 0 ? threads : Math.Min(ProcessorCores.Count, 8);
 
             using (var path = new Utf8(modelPath))
                 library.Check(library.Open(path.Pointer, ref load, ref options, out session));

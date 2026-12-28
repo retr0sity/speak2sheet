@@ -142,6 +142,12 @@ If you prefer to press a button before and after speaking, switch off **Listen h
 
 ---
 
+### Older Computers
+
+No graphics card is needed, and the app uses about 400 MB of memory for the speech model. Any processor with AVX is fast enough, which includes most Intel Core and AMD processors since 2011. Without AVX, as in many Pentium and Celeron models, the app still works, but recognition takes several seconds.
+
+---
+
 ### Using Another Speech Model (optional)
 
 The release includes `cohere-transcribe-2.0-nano-Q4_K_M.gguf` (335 MB). Other models in the `.gguf` format of transcribe.cpp can be chosen in **Settings**, if they support Greek and English. Whisper `.bin` files from earlier versions no longer work.

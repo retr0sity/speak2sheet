@@ -48,6 +48,13 @@ public class SpeechToTextManager : MonoBehaviour
     private readonly List<float> recording = new List<float>(); // when not hands-free
     private readonly Queue<float[]> utterances = new Queue<float[]>();
     private bool isListening, isRecognising;
+
+    // Recognition of what was probably said, started before the pause after it is over
+    private float[] draft;
+    private Task<string> draftTranscript = Task.FromResult("");
+    private const float SlowRecognition = 1; // seconds; then a wrong guess costs more than a right one saves
+    private float recognitionTime;
+
     private float lastHeard; // or when the recording started
     private int fileNumber;  // tells results for a file that was closed meanwhile
 
@@ -293,6 +300,7 @@ public class SpeechToTextManager : MonoBehaviour
         }
 
         foreach (var utterance in segmenter.Add(samples)) utterances.Enqueue(utterance);
+        RecogniseDraft();
         if (segmenter.IsSpeaking) lastHeard = Time.realtimeSinceStartup;
         else if (seconds >= maxSilenceSec)
         {
@@ -311,6 +319,26 @@ public class SpeechToTextManager : MonoBehaviour
 
     // --- Recognition ---
 
+    /// <summary>Uses the pause after an utterance, which hides most of the time that recognition takes.</summary>
+    private void RecogniseDraft()
+    {
+        var samples = segmenter.Draft;
+        if (samples == null || samples == draft || isRecognising || !draftTranscript.IsCompleted) return;
+        if (engine == null || engine.Status != TaskStatus.RanToCompletion || recognitionTime > SlowRecognition) return;
+        draft = samples;
+        draftTranscript = Transcribe(samples);
+    }
+
+    private async Task<string> Transcribe(float[] samples)
+    {
+        string language = SpeechLanguages[speechLanguage];
+        var speech = await engine;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        string transcript = await Task.Run(() => speech.Transcribe(samples, language));
+        recognitionTime = (float)watch.Elapsed.TotalSeconds;
+        return transcript;
+    }
+
     private async Task RecogniseAsync(float[] samples)
     {
         int file = fileNumber;
@@ -318,9 +346,7 @@ public class SpeechToTextManager : MonoBehaviour
         panel.SetBusy(true);
         try
         {
-            string language = SpeechLanguages[speechLanguage];
-            var speech = await engine;
-            string transcript = await Task.Run(() => speech.Transcribe(samples, language));
+            string transcript = await (samples == draft ? draftTranscript : Transcribe(samples));
             if (file == fileNumber) Carry(transcript);
         }
         catch (Exception e)

@@ -32,6 +32,9 @@ public class VoicePanel : MonoBehaviour
 
     public event Action RecordClicked;
 
+    /// <summary>Whether something in the panel moves at the moment.</summary>
+    public bool IsMoving => isBusy || level > 0.02f;
+
     /// <summary>Loudness of the microphone from 0 to 1, shown around the button.</summary>
     public float Level { private get; set; }
 
