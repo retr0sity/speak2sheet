@@ -172,7 +172,9 @@ public class ExcelLoader : MonoBehaviour
         if (TrySave()) Noticed?.Invoke("saved", new object[0]);
     }
 
-    private bool TrySave()
+    private bool toldAboutOtherVersion; // saving again on purpose then replaces it
+
+    private bool TrySave(bool onPurpose = true)
     {
         if (gradebook == null)
         {
@@ -182,8 +184,15 @@ public class ExcelLoader : MonoBehaviour
 
         try
         {
-            gradebook.Save();
+            gradebook.Save(onPurpose && toldAboutOtherVersion);
+            toldAboutOtherVersion = false;
             return true;
+        }
+        catch (ChangedElsewhereException)
+        {
+            toldAboutOtherVersion = true;
+            Failed?.Invoke("changed_elsewhere", null);
+            return false;
         }
         catch (Exception ex)
         {
@@ -194,13 +203,14 @@ public class ExcelLoader : MonoBehaviour
     }
 
     /// <summary>Saves without reporting success, for auto-save.</summary>
-    public void SaveFile() => TrySave();
+    public void SaveFile() => TrySave(onPurpose: false);
 
     public void LoadAndDisplayExcel(string filePath)
     {
         try
         {
             gradebook = Gradebook.Load(filePath);
+            toldAboutOtherVersion = false;
             bool recognised = ApplyDetectedLayout();
             PopulateGrid();
             UpdateUndoButton();

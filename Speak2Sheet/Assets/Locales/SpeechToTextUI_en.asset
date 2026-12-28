@@ -206,6 +206,10 @@ MonoBehaviour:
     m_Localized: "Nothing to undo"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129568
+    m_Localized: "Not saved: another program changed this file. Press Save to use your version and keep the other as a copy."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

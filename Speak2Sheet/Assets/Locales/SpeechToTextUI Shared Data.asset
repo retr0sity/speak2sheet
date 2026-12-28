@@ -203,6 +203,10 @@ MonoBehaviour:
     m_Key: nothing_to_undo
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129568
+    m_Key: changed_elsewhere
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
