@@ -87,11 +87,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 5331224129538
-    m_Localized: "Not saved. Is the file open in Excel?"
+    m_Localized: "Not saved. Is the file open in another program?"
     m_Metadata:
       m_Items: []
   - m_Id: 5331224129539
-    m_Localized: "File not opened. Is it open in Excel?"
+    m_Localized: "File not opened. Is it open in another program?"
     m_Metadata:
       m_Items: []
   - m_Id: 5331224129540
@@ -107,7 +107,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 5331224129543
-    m_Localized: "Open an Excel file first"
+    m_Localized: "Open a gradebook first"
     m_Metadata:
       m_Items: []
   - m_Id: 5331224129544
@@ -115,7 +115,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 5331224129545
-    m_Localized: "This is not a readable Excel file"
+    m_Localized: "This file cannot be edited. Save it as .xlsx or .ods and open that"
     m_Metadata:
       m_Items: []
   - m_Id: 5331224129546

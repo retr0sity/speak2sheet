@@ -1,6 +1,6 @@
 # Speak2Sheet: Voice-Based Grading Interface
 
-Speak2Sheet is an application for Windows and Linux that lets educators enter grades into Excel files by voice, in Greek or English. Speech is recognised on the computer itself, without an internet connection.
+Speak2Sheet is an application for Windows and Linux that lets educators enter grades into spreadsheets by voice, in Greek or English. Speech is recognised on the computer itself, without an internet connection.
 
 It was developed as a bachelor thesis at the Department of Digital Systems, University of Thessaly, where it is called *Speech2Sheet*: [Φωνητική Διεπαφή Καταχώρισης Βαθμολογιών (Voice-Based Grading Interface)](http://hdl.handle.net/11615/86513), 2025.
 
@@ -32,7 +32,7 @@ A version that runs in the browser is developed on the [`web-version`](https://g
 | Engine | Unity 6000.4.2f1, C# |
 | Speech recognition | [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) 0.6.0 |
 | Speech model | [Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) (Q4_K_M) |
-| Reading and writing spreadsheets | ExcelDataReader, NPOI |
+| Reading and writing spreadsheets | ExcelDataReader and NPOI for Excel files, own code for OpenDocument and CSV |
 | Interface | uGUI, TextMeshPro, Unity Localization, Simple File Browser |
 
 ## Choice of Speech Model
@@ -70,7 +70,17 @@ For this the app asks GitHub for the latest release when it starts. That is its 
 
 ### 1. Open a Gradebook
 
-Press **Open** and choose an `.xls` or `.xlsx` file. The first sheet is used.
+Press **Open** and choose a file. The first sheet is used.
+
+| Program | Files |
+|---|---|
+| Microsoft Excel | `.xlsx`, `.xlsm` (macros are kept), `.xls` |
+| LibreOffice, OpenOffice | `.ods`, `.fods`, or the Excel formats |
+| Google Sheets | Choose *File > Download* and then `.xlsx` or `.ods`. Upload the graded file afterwards |
+| Apple Numbers | Choose *File > Export To > Excel*. `.numbers` files cannot be opened |
+| Any other program | `.csv` and `.tsv`. Separator, encoding and decimal sign are recognised and kept |
+
+Files with a password and Excel's binary `.xlsb` format have to be saved as `.xlsx` first.
 
 The app looks for the header row and the ID, name and grade columns by their titles, in Greek or English (e.g. "ΑΓΜ", "Ονοματεπώνυμο", "Βαθμολογία", "Student ID", "Name", "Grade"). The green panel shows which columns it uses, and the grade column is tinted.
 
@@ -109,8 +119,9 @@ If you prefer to press a button before and after speaking, switch off **Listen h
 ### 4. Save
 
 - The file is saved after every change. If you switch that off in **Settings**, use **Save**; the app reminds you before unsaved grades would be lost
-- The first save keeps a copy of the original next to it, named `<file>.backup.xlsx` (or `.xls`)
+- The first save keeps a copy of the original next to it, for example `grades.backup.xlsx`
 - Close the file in Excel first, because Excel locks it
+- Formulas such as averages are updated
 
 ### Older Computers
 
@@ -130,7 +141,7 @@ The release includes `cohere-transcribe-2.0-nano-Q4_K_M.gguf` (335 MB). Other mo
 
 ### Modules
 
-- **Core** (`Assets/script/Core`): The logic without Unity: reading and writing workbooks, undo, header detection, spoken numbers, student matching, cutting the microphone signal into utterances (`SpeechSegmenter`) and following the conversation (`GradingDialogue`). Covered by automated tests. `SpeechEngine` runs the speech model.
+- **Core** (`Assets/script/Core`): The logic without Unity: reading and writing spreadsheets (`Gradebook`, with one `Spreadsheet` class per format), undo, header detection, spoken numbers, student matching, cutting the microphone signal into utterances (`SpeechSegmenter`) and following the conversation (`GradingDialogue`). Covered by automated tests. `SpeechEngine` runs the speech model.
 - **ExcelLoader**: Opens and saves the workbook and connects it to the interface.
 - **SpeechToTextManager**: Listens to the microphone, runs the speech model and carries out what was said.
 - **UI** (`Assets/script/UI`): The parts of the interface: the table (`GradeTable`), the green panel (`VoicePanel`), settings, colours and the file picker.
