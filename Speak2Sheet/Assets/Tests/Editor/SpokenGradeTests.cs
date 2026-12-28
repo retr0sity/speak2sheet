@@ -34,6 +34,12 @@ namespace Speak2Sheet.Tests
         [TestCase("eight", "8")]
         [TestCase("give it a seven", "7")]
         [TestCase("μισό", "0.5")]
+        [TestCase("επτά κόμμα εικοσιπέντε", "7.25")]
+        [TestCase("Επτά κόμμα εβδομηνταπέντε.", "7.75")]
+        [TestCase("εφτακόμμαεικοσιπέντε", "7.25")]
+        [TestCase("επτά, κόμμα, πέντε", "7.5")]
+        [TestCase("seven point twentyfive", "7.25")]
+        [TestCase("7, παρακαλώ", "7")]
         [TestCase("βάλε επτά, ευχαριστώ", "7")]
         public void ReadsGrade(string transcript, string expected)
         {
@@ -56,6 +62,11 @@ namespace Speak2Sheet.Tests
         [TestCase("seven or eight")]
         [TestCase("cave.")]
         [TestCase("ακόμα")]
+        [TestCase("επτά κόμμα", Description = "the rest was cut off")]
+        [TestCase("κόμμα πέντε")]
+        [TestCase("επτά κόμμα παπάκι")]
+        [TestCase("seven point")]
+        [TestCase("εικοσιπέντε")]
         public void AsksAgainInsteadOfGuessing(string transcript)
             => Assert.IsFalse(SpokenNumbers.TryParseGrade(transcript, out _));
     }

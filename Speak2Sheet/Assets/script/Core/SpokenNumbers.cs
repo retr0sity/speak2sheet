@@ -8,6 +8,8 @@ namespace Speak2Sheet
     /// <summary>Reads Greek and English number words and digits out of a speech transcript.</summary>
     public static class SpokenNumbers
     {
+        private const string Spoken = "spoken"; // marks a separator that was said as a word
+
         private enum Kind { Number, Separator, Half, Other }
 
         private readonly struct Item
@@ -64,6 +66,7 @@ namespace Speak2Sheet
             grade = 0m;
             var items = Read(transcript);
             string found = null;
+            if (SaysCommaAlone(items)) return false; // the rest of the grade was not understood
 
             for (int i = 0; i < items.Count; i++)
             {
@@ -120,6 +123,11 @@ namespace Speak2Sheet
             return false;
         }
 
+        /// <summary>Whether "κόμμα" or "point" was said without a number on both sides. A comma the recogniser wrote means nothing.</summary>
+        private static bool SaysCommaAlone(List<Item> items)
+            => Enumerable.Range(0, items.Count).Any(i => items[i].Kind == Kind.Separator && items[i].Digits == Spoken
+                && (i == 0 || items[i - 1].Kind != Kind.Number || KindAt(items, i + 1) != Kind.Number));
+
         private static Kind KindAt(List<Item> items, int index)
             => index < items.Count ? items[index].Kind : Kind.Other;
 
@@ -161,10 +169,15 @@ namespace Speak2Sheet
 
                 CloseNumber();
                 if (char.IsDigit(token[0])) items.Add(new Item(Kind.Number, token));
-                else if (token == "." || token == "," || token == "POINT")
+                else if (token == "." || token == "," || token == "POINT" || token == "ΚΟΜΜΑ")
                 {
-                    if (items.Count == 0 || items[items.Count - 1].Kind != Kind.Separator)
-                        items.Add(new Item(Kind.Separator));
+                    bool spoken = char.IsLetter(token[0]);
+                    if (items.Count > 0 && items[items.Count - 1].Kind == Kind.Separator)
+                    {
+                        if (!spoken) continue;
+                        items.RemoveAt(items.Count - 1);
+                    }
+                    items.Add(new Item(Kind.Separator, spoken ? Spoken : null));
                 }
                 else if (IsHalf(token)) items.Add(new Item(Kind.Half));
                 else if (LeadsToHalf(tokens, i)) { }
@@ -190,6 +203,23 @@ namespace Speak2Sheet
             return i < tokens.Count && IsHalf(tokens[i]);
         }
 
+        private static bool IsNumber(string token) => Words.ContainsKey(token) || TrySplitTens(token, out _, out _);
+
+        /// <summary>ΕΙΚΟΣΙΠΕΝΤΕ => ΕΙΚΟΣΙ and ΠΕΝΤΕ, the way such numbers are often written.</summary>
+        private static bool TrySplitTens(string token, out string tens, out string units)
+        {
+            tens = units = null;
+            if (Words.ContainsKey(token)) return false;
+            for (int length = 5; length < token.Length; length++)
+            {
+                tens = token.Substring(0, length);
+                units = token.Substring(length);
+                if (Words.TryGetValue(tens, out int ten) && ten >= 20 && ten < 100
+                    && Words.TryGetValue(units, out int unit) && Combines(ten, unit)) return true;
+            }
+            return false;
+        }
+
         /// <summary>Splits words Whisper glues together: ΕΦΤΑΚΟΜΜΑΠΕΝΤΕ and ΕΦΤΑΜΙΣΙ.</summary>
         private static IEnumerable<string> Expand(string token)
         {
@@ -197,9 +227,11 @@ namespace Speak2Sheet
             if (comma.Success)
             {
                 string before = comma.Groups[1].Value, after = comma.Groups[2].Value;
-                if ((before == "" || Words.ContainsKey(before)) && (after == "" || Words.ContainsKey(after)))
-                    return new[] { before, ",", after }.Where(t => t != "");
+                if ((before == "" || IsNumber(before)) && (after == "" || IsNumber(after)))
+                    return Expand(before).Append("ΚΟΜΜΑ").Concat(Expand(after)).Where(t => t != "");
             }
+
+            if (TrySplitTens(token, out string tens, out string units)) return new[] { tens, units };
 
             var half = Regex.Match(token, "^(.+)ΜΙΣ[ΙΗΥ]$");
             if (half.Success)
