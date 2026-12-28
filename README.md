@@ -44,6 +44,7 @@ The application supports:
 - ↩️ **Undo stack** for safe editing  
 - 💾 **Auto-Save + Manual Save** options  
 - 📁 **Built-in file browser** (Excel files and speech models)  
+- ⬆️ **Tells you about new versions**, and installs them by itself on Windows  
 - 🖥️ **Works on Windows & Linux**  
 
 ---
@@ -90,6 +91,12 @@ chmod +x Speak2Sheet.x86_64
 
 No installation required.  
 No internet connection required.
+
+### Updates
+
+When a new version is out, an **Update** button appears at the top. On Windows it downloads and installs the new version, without the speech model if that has not changed. On Linux it opens the download page.
+
+For this the app asks GitHub for the latest release when it starts. That is its only connection to the internet, and it sends nothing about you or your gradebooks. You can turn it off in the settings.
 
 ---
 
