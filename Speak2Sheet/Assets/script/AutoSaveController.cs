@@ -13,6 +13,13 @@ public class AutoSaveController : MonoBehaviour
     [Tooltip("Reference to your ExcelLoader component")]
     public ExcelLoader excelLoader;
 
+    private void Awake()
+    {
+        if (autoSaveToggle == null) return;
+        autoSaveToggle.SetIsOnWithoutNotify(SavedSettings.AutoSave(autoSaveToggle.isOn));
+        autoSaveToggle.onValueChanged.AddListener(SavedSettings.SetAutoSave);
+    }
+
     /// <summary>
     /// Call this method whenever you want to perform an auto-save check.
     /// </summary>

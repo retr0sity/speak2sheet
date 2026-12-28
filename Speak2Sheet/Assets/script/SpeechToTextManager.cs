@@ -79,6 +79,7 @@ public class SpeechToTextManager : MonoBehaviour
     private void Awake()
     {
         InitializeWhisperPaths();
+        if (File.Exists(SavedSettings.ModelPath)) modelBinPath = SavedSettings.ModelPath;
     }
 
     private void Start()
@@ -169,6 +170,7 @@ public class SpeechToTextManager : MonoBehaviour
                 if (File.Exists(chosen))
                 {
                     modelBinPath = chosen;
+                    SavedSettings.ModelPath = chosen;
                     modelPathText.text = Path.GetFileName(chosen);
                     Debug.Log($"[Whisper] User selected model: {chosen}");
                 }

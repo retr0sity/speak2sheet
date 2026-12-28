@@ -69,12 +69,27 @@ public class ExcelLoader : MonoBehaviour
     public int StartRowIndex => startRowIndex;
     public int IdColumnIndex => idColumnIndex;
     public int GradeColumnIndex => gradeColumnIndex;
-    public void SetIdColumnIndex(int idx)    => idColumnIndex    = idx;
-    public void SetNameColumnIndex(int idx)  => nameColumnIndex  = idx;
-    public void SetGradeColumnIndex(int idx) => gradeColumnIndex = idx;
+    public void SetIdColumnIndex(int idx)    { idColumnIndex    = idx; RememberColumns(); }
+    public void SetNameColumnIndex(int idx)  { nameColumnIndex  = idx; RememberColumns(); }
+    public void SetGradeColumnIndex(int idx) { gradeColumnIndex = idx; RememberColumns(); }
+
+    private void RememberColumns()
+    {
+        if (gradebook != null) SavedSettings.SetColumnsFor(gradebook.FilePath, idColumnIndex, nameColumnIndex, gradeColumnIndex);
+    }
+
+    public void SetColumnDisplayed(int column, bool displayed)
+    {
+        desiredColumns.Remove(column);
+        if (displayed) desiredColumns.Add(column);
+        desiredColumns.Sort();
+        SavedSettings.SetDisplayedColumns(desiredColumns);
+        RefreshDisplay();
+    }
 
     private void Awake()
     {
+        desiredColumns = SavedSettings.DisplayedColumns(desiredColumns);
         FileBrowser.SetFilters(true, new FileBrowser.Filter("Excel Files", ".xls", ".xlsx"));
         FileBrowser.SetDefaultFilter(".xlsx");
         openExcelButton.onClick.AddListener(ShowFileDialog);
@@ -169,21 +184,22 @@ public class ExcelLoader : MonoBehaviour
         }
     }
 
-    /// <summary>Uses the columns the file itself names. What is not recognised keeps its current setting.</summary>
-    /// <returns>Whether all three columns were recognised.</returns>
+    /// <summary>Uses the columns chosen earlier for this file, or else the ones it names itself. What is not recognised keeps its current setting.</summary>
+    /// <returns>Whether all three columns are known.</returns>
     private bool ApplyDetectedLayout()
     {
         var layout = HeaderDetector.Detect(gradebook);
         startRowIndex = layout.HeaderRow + 1 ?? 0; // without headers show every row, so nobody is left out
-        idColumnIndex = layout.IdColumn ?? idColumnIndex;
-        nameColumnIndex = layout.NameColumn ?? nameColumnIndex;
-        gradeColumnIndex = layout.GradeColumn ?? gradeColumnIndex;
+        var chosen = SavedSettings.ColumnsFor(gradebook.FilePath);
+        idColumnIndex = chosen?[0] ?? layout.IdColumn ?? idColumnIndex;
+        nameColumnIndex = chosen?[1] ?? layout.NameColumn ?? nameColumnIndex;
+        gradeColumnIndex = chosen?[2] ?? layout.GradeColumn ?? gradeColumnIndex;
 
         foreach (int column in new[] { idColumnIndex, nameColumnIndex, gradeColumnIndex })
             if (!desiredColumns.Contains(column))
                 desiredColumns.Add(column);
         desiredColumns.Sort();
-        return layout.IsComplete;
+        return chosen != null || layout.IsComplete;
     }
 
     /// <summary>

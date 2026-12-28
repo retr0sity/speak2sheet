@@ -52,6 +52,7 @@ namespace Speak2Sheet
             sheet = workbook.GetSheetAt(0);
         }
 
+        public string FilePath => path;
         public int RowCount => table.Rows.Count;
         public int ColumnCount => table.Columns.Count;
         public bool CanUndo => undoStack.Count > 0;
