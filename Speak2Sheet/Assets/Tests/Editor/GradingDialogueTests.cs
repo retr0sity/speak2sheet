@@ -181,6 +181,19 @@ namespace Speak2Sheet.Tests
             => Assert.AreNotEqual(ReplyKind.Selected, Say("επτά").Kind);
 
         [Test]
+        public void ChatterDoesNotPickAShortId()
+        {
+            string[] numbers = { "1", "2", "3", "4", "", "12", "13" };
+            dialogue.Hear("Καραγιάννη", Names, numbers);
+            Assert.AreEqual(ReplyKind.NoGrade, dialogue.Hear("περίμενε ένα λεπτό", Names, numbers).Kind);
+            Assert.AreEqual(2, dialogue.Student);
+            Assert.AreEqual(5, dialogue.Hear("φοιτητής δώδεκα", Names, numbers).Student);
+            dialogue.StartOver();
+            Assert.AreEqual(ReplyKind.NotFound, dialogue.Hear("wait two minutes", Names, numbers).Kind);
+            Assert.AreEqual(1, dialogue.Hear("student 2", Names, numbers).Student);
+        }
+
+        [Test]
         public void ARoughMatchHasToBeConfirmed()
         {
             var reply = Say("Κασταντινίδι"); // several letters off
