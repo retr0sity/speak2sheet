@@ -94,6 +94,32 @@ namespace Speak2Sheet
             return found != null && Grade.TryParse(found, out grade);
         }
 
+        /// <summary>Like <see cref="TryParseGrade"/>, but fails when anything else was said too.</summary>
+        public static bool TryParseOnlyGrade(string transcript, out decimal grade)
+            => TryParseGrade(transcript, out grade) && Read(transcript).All(item => item.Kind != Kind.Other);
+
+        // Said between a student and the grade
+        private static readonly HashSet<string> Fillers = new HashSet<string>
+            { "ΜΕ", "ΒΑΘΜΟΣ", "ΒΑΘΜΟ", "ΠΑΙΡΝΕΙ", "ΠΗΡΕ", "ΕΧΕΙ", "GRADE", "GETS", "GOT", "WITH", "HAS", "A" };
+
+        /// <summary>Takes a grade off the end: "Παπαδόπουλος επτά και μισό" => "Παπαδόπουλος" and 7.5. Numbers before it would be an ID, whose last digit is no grade.</summary>
+        public static bool TrySplitGrade(string transcript, out string before, out decimal grade)
+        {
+            var words = (transcript ?? "").Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries).ToList();
+            for (int i = 1; i < words.Count; i++)
+            {
+                if (!TryParseOnlyGrade(string.Join(" ", words.Skip(i)), out grade)) continue;
+                if (ExtractIdDigits(string.Join(" ", words.Take(i))) != "") break;
+                var rest = words.Take(i).ToList();
+                while (rest.Count > 1 && Fillers.Contains(TextNormalizer.Normalize(rest.Last()).Trim('.', ',', ':'))) rest.RemoveAt(rest.Count - 1);
+                before = string.Join(" ", rest);
+                return true;
+            }
+            before = null;
+            grade = 0m;
+            return false;
+        }
+
         private static Kind KindAt(List<Item> items, int index)
             => index < items.Count ? items[index].Kind : Kind.Other;
 

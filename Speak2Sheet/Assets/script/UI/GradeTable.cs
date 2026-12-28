@@ -77,6 +77,7 @@ public class GradeTable : MonoBehaviour, IPointerClickHandler
         {
             scroll.content.anchoredPosition = Vector2.zero;
             selected = -1;
+            flash.enabled = false;
         }
         book = gradebook;
         columns = shownColumns.Where(c => c >= 0 && c < book.ColumnCount).ToList();
@@ -89,14 +90,17 @@ public class GradeTable : MonoBehaviour, IPointerClickHandler
     public void Select(int row)
     {
         selected = row;
-        if (row >= 0)
-        {
-            float height = scroll.viewport.rect.height;
-            float bottom = Mathf.Max(0, scroll.content.rect.height - height);
-            float y = Mathf.Clamp((row - firstRow + 0.5f) * RowHeight - height / 2, 0, bottom);
-            scroll.velocity = Vector2.zero;
-            scroll.content.anchoredPosition = new Vector2(scroll.content.anchoredPosition.x, y);
-        }
+        if (row >= 0) ScrollTo(row);
+        FillRows();
+    }
+
+    public void ScrollTo(int row)
+    {
+        float height = scroll.viewport.rect.height;
+        float bottom = Mathf.Max(0, scroll.content.rect.height - height);
+        float y = Mathf.Clamp((row - firstRow + 0.5f) * RowHeight - height / 2, 0, bottom);
+        scroll.velocity = Vector2.zero;
+        scroll.content.anchoredPosition = new Vector2(scroll.content.anchoredPosition.x, y);
         FillRows();
     }
 
@@ -147,6 +151,7 @@ public class GradeTable : MonoBehaviour, IPointerClickHandler
         rows.Clear();
         headers.Clear();
 
+        if (builtFor != scroll.viewport.rect.size) flash.enabled = false; // the columns move
         builtFor = scroll.viewport.rect.size;
         MeasureColumns(builtFor.x);
         rowLine.sizeDelta = new Vector2(0, 1 / rowTemplate.canvas.rootCanvas.scaleFactor); // one pixel

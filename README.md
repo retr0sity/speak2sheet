@@ -6,7 +6,7 @@ This project was developed as part of my **Bachelor Thesis** in the Digital Syst
 📄 **Official Thesis PDF:**  
 [https://ir.lib.uth.gr/xmlui/bitstream/handle/11615/86513/32043.pdf?sequence=4](http://ir.lib.uth.gr/xmlui/bitstream/handle/11615/86513/32043.pdf?sequence=4&isAllowed=y)
 
-![The app while it listens for a grade](docs/screenshot.png)
+![The app listening for a grade](docs/screenshot.png)
 
 ---
 
@@ -17,6 +17,7 @@ The system aims to reduce grading time, minimize human errors, and provide an ac
 
 The application supports:
 
+- Hands-free grading: speak, and the app does the rest
 - Offline speech recognition (Greek & English)
 - Real-time Excel editing inside Unity
 - Automatic saving & undo history
@@ -33,7 +34,9 @@ The application supports:
 - 📊 **Live gradebook table** that stays fast with long lists  
 - 🔎 **Approximate student search** by spelling and sound  
 - 🧭 **Automatic detection** of the header row and columns  
-- 📝 **Voice-controlled grade entry**  
+- 🙌 **Hands-free listening** that notices when you finish speaking  
+- 📝 **Student and grade in one breath**, plus voice commands  
+- 🔔 **Short sounds** confirm each step, so you can keep your eyes on the exam paper  
 - ↩️ **Undo stack** for safe editing  
 - 💾 **Auto-Save + Manual Save** options  
 - 📁 **Built-in file browser** (Excel files and speech models)  
@@ -101,27 +104,39 @@ The app looks for the header row and the ID, name and grade columns by their tit
 If a column was not recognised, choose it in **Settings**. Your choice is remembered for that file. You can also set:
 - Which columns are shown in the table
 - The interface language and, separately, the **speech language** (Greek by default)
-- Auto-Save
+- Hands-free listening, sounds and automatic saving
 - The speech model
 
 Settings are kept between runs.
 
 ---
 
-### 3. Record
+### 3. Grade by Voice
 
-Press the **microphone** or the **Space** bar, speak, and press again to stop. A recording can last up to one minute.
+The app starts listening when a gradebook is open. It notices by itself when you finish speaking, so there is nothing to press.
 
-1. Say a student's name or ID (e.g., "Παπαδόπουλος" or "3120052") and pick the right student from the results. The app starts listening for the grade at once
-2. Say the grade, from 0 to 10 (e.g., "επτά κόμμα πέντε" or "seven point five" → 7.5) and press again to stop
+1. Say a student's name or ID, e.g. "Παπαδόπουλος" or "3120052". If several students fit, say the number shown next to the right one, or click it
+2. Say the grade, from 0 to 10, e.g. "επτά κόμμα πέντε" or "seven point five" → 7.5
 
-You can also double-click a cell and type. **Undo** reverts the last change.
+Or say both at once: "Παπαδόπουλος επτά".
+
+| Say | What happens |
+|-----|--------------|
+| "Επόμενος" / "Next" | Moves to the next student in the list. "Επόμενος επτά" grades them too |
+| "Αναίρεση" / "Undo" | Reverts the last grade and asks for it again |
+| "Άκυρο" / "Cancel" | Drops the chosen student |
+| "Αποθήκευση" / "Save" | Saves the file |
+| "Στοπ" / "Stop" | Pauses listening |
+
+A click on the **microphone** or the **Space** bar also pauses and continues. Short sounds tell you whether a grade was written, so you can keep looking at the paper. The microphone is only used while the button is red, and nothing you say leaves the computer.
+
+If you prefer to press a button before and after speaking, switch off **Listen hands-free** in **Settings**. You can also double-click a cell and type. The **Undo** button reverts the last change.
 
 ---
 
 ### 4. Save
 
-- Use **Save** to write the changes back to the file, or enable **Auto-Save** to save after every change
+- The file is saved after every change. If you switch that off in **Settings**, use **Save**; the app reminds you before unsaved grades would be lost
 - The first save keeps a copy of the original next to it, named `<file>.backup.xlsx` (or `.xls`)
 - Close the file in Excel first, because Excel locks it
 
@@ -148,13 +163,13 @@ The application is built with a modular design.
 ### Core Modules
 
 - **Core** (`Assets/script/Core`)  
-  The logic without Unity: reading and writing workbooks, undo, header detection, spoken numbers and student matching. Covered by automated tests. `SpeechEngine` runs the speech model.
+  The logic without Unity: reading and writing workbooks, undo, header detection, spoken numbers, student matching, cutting the microphone signal into utterances (`SpeechSegmenter`) and following the conversation (`GradingDialogue`). Covered by automated tests. `SpeechEngine` runs the speech model.
 
 - **ExcelLoader**  
   Opens and saves the workbook and connects it to the interface.
 
 - **SpeechToTextManager**  
-  Handles microphone recording, runs the speech model and turns the transcript into a student or a grade.
+  Listens to the microphone, runs the speech model and carries out what was said.
 
 - **UI** (`Assets/script/UI`)  
   The parts of the interface: the table (`GradeTable`), the green panel (`VoicePanel`), settings, colours and the file picker.

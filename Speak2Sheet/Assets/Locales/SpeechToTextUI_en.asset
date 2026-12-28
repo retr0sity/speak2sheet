@@ -55,7 +55,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 416066072581
-    m_Localized: Wrote grade {0}
+    m_Localized: "{0}: {1}"
     m_Metadata:
       m_Items: []
   - m_Id: 3088483643392
@@ -176,6 +176,34 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 5331224129560
     m_Localized: "Gradebooks"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129561
+    m_Localized: "Which one?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129562
+    m_Localized: "Say the number or click"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129563
+    m_Localized: "Heard: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129564
+    m_Localized: "Paused"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129565
+    m_Localized: "{0}: {1} (was {2})"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129566
+    m_Localized: "Undone"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129567
+    m_Localized: "Nothing to undo"
     m_Metadata:
       m_Items: []
   references:

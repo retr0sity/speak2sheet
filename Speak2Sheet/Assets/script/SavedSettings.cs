@@ -8,6 +8,25 @@ public static class SavedSettings
     public static bool AutoSave(bool fallback) => PlayerPrefs.GetInt("AutoSave", fallback ? 1 : 0) == 1;
     public static void SetAutoSave(bool on) => PlayerPrefs.SetInt("AutoSave", on ? 1 : 0);
 
+    public static bool HandsFree
+    {
+        get => PlayerPrefs.GetInt("HandsFree", 1) == 1;
+        set => PlayerPrefs.SetInt("HandsFree", value ? 1 : 0);
+    }
+
+    public static bool Sounds
+    {
+        get => PlayerPrefs.GetInt("Sounds", 1) == 1;
+        set => PlayerPrefs.SetInt("Sounds", value ? 1 : 0);
+    }
+
+    /// <summary>The gradebook opened last, offered when the app starts.</summary>
+    public static string LastFile
+    {
+        get => PlayerPrefs.GetString("LastFile", "");
+        set => PlayerPrefs.SetString("LastFile", value);
+    }
+
     public static string ModelPath
     {
         get => PlayerPrefs.GetString("ModelPath", "");

@@ -11,7 +11,7 @@ public class LanguageToggle : MonoBehaviour
 
     private void Awake()
     {
-        string saved = PlayerPrefs.GetString(PREF_KEY, "en");
+        string saved = PlayerPrefs.GetString(PREF_KEY, Application.systemLanguage == SystemLanguage.Greek ? "el" : "en");
         SetLocale(saved);
         languages.Show(System.Array.IndexOf(Codes, saved));
         languages.Changed += OnChanged;

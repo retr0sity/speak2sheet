@@ -1,0 +1,208 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Speak2Sheet
+{
+    public enum ReplyKind
+    {
+        /// <summary>Nothing to react to.</summary>
+        None,
+        /// <summary>A grade was expected but not understood.</summary>
+        NoGrade,
+        /// <summary>No student fits.</summary>
+        NotFound,
+        /// <summary>Several students fit, or one only roughly; the user has to pick.</summary>
+        Choose,
+        /// <summary>A student was picked and the grade is next.</summary>
+        Selected,
+        /// <summary>A grade for a student.</summary>
+        Graded,
+        Undo,
+        Cancelled,
+        Save,
+        Stop
+    }
+
+    public sealed class Reply
+    {
+        public ReplyKind Kind;
+        public int Student = -1;
+        public decimal Grade;
+        public List<int> Candidates = new List<int>();
+        public string Heard = "";
+    }
+
+    /// <summary>
+    /// Follows the conversation while grading: decides what a transcript means at this point.
+    /// Students are indices into the lists of names and IDs.
+    /// </summary>
+    public sealed class GradingDialogue
+    {
+        private static readonly Dictionary<string, ReplyKind> Commands = new Dictionary<string, ReplyKind>
+        {
+            { "ΑΝΑΙΡΕΣΗ", ReplyKind.Undo }, { "UNDO", ReplyKind.Undo },
+            { "ΑΚΥΡΟ", ReplyKind.Cancelled }, { "ΑΚΥΡΩΣΗ", ReplyKind.Cancelled }, { "CANCEL", ReplyKind.Cancelled },
+            { "ΑΠΟΘΗΚΕΥΣΗ", ReplyKind.Save }, { "SAVE", ReplyKind.Save },
+            { "ΣΤΟΠ", ReplyKind.Stop }, { "ΤΕΛΟΣ", ReplyKind.Stop }, { "STOP", ReplyKind.Stop }
+        };
+
+        private static readonly HashSet<string> Next = new HashSet<string> { "ΕΠΟΜΕΝΟΣ", "ΕΠΟΜΕΝΗ", "ΕΠΟΜΕΝΟ", "NEXT" };
+        private static readonly HashSet<string> Yes = new HashSet<string> { "ΝΑΙ", "ΣΩΣΤΑ", "YES", "YEAH", "CORRECT" };
+        private static readonly HashSet<string> No = new HashSet<string> { "ΟΧΙ", "NO" };
+
+        // The place in the list, as said when picking one: ο πρώτος, η δεύτερη, the third
+        private static readonly string[][] Places =
+        {
+            new[] { "ΠΡΩΤ", "FIRST" }, new[] { "ΔΕΥΤΕΡ", "SECOND" }, new[] { "ΤΡΙΤ", "THIRD" },
+            new[] { "ΤΕΤΑΡΤ", "FOURTH" }, new[] { "ΠΕΜΠΤ", "FIFTH" }
+        };
+
+        private List<int> candidates = new List<int>();
+        private decimal? waitingGrade;   // said together with a name that still has to be picked
+        private int lastGraded = -1;
+        private bool canRegrade;
+
+        /// <summary>The student whose grade is expected, or -1.</summary>
+        public int Student { get; private set; } = -1;
+
+        public bool IsChoosing => candidates.Count > 0;
+
+        /// <summary>Starts again with the next student.</summary>
+        public void StartOver()
+        {
+            Student = -1;
+            candidates = new List<int>();
+            waitingGrade = null;
+        }
+
+        /// <summary>For another file: also forgets who was graded last.</summary>
+        public void Reset()
+        {
+            StartOver();
+            lastGraded = -1;
+            canRegrade = false;
+        }
+
+        /// <summary>The user picked a student, by voice or with the mouse.</summary>
+        public Reply Pick(int student)
+        {
+            var grade = waitingGrade;
+            StartOver();
+            if (grade.HasValue) return Write(student, grade.Value);
+            Student = student;
+            return new Reply { Kind = ReplyKind.Selected, Student = student };
+        }
+
+        public Reply Hear(string transcript, IReadOnlyList<string> names, IReadOnlyList<string> ids)
+        {
+            string text = TextNormalizer.RemoveAnnotations(transcript).Trim(' ', '.', ',', '!', '?', ';', '·', '"', '«', '»');
+            if (!text.Any(char.IsLetterOrDigit)) return new Reply();
+
+            string word = TextNormalizer.Normalize(text);
+            if (Commands.TryGetValue(word, out var command)) return Obey(command);
+            if (IsChoosing)
+            {
+                int picked = PickedPlace(word);
+                if (picked >= 0) return Pick(candidates[picked]);
+                if (No.Contains(word)) return Obey(ReplyKind.Cancelled);
+            }
+
+            string who = text;
+            decimal? grade = null;
+            if (SpokenNumbers.TryParseOnlyGrade(text, out decimal alone))
+            {
+                if (Student >= 0) return Write(Student, alone);
+            }
+            else if (SpokenNumbers.TrySplitGrade(text, out string before, out decimal after))
+            {
+                who = before;
+                grade = after;
+            }
+
+            if (Next.Contains(TextNormalizer.Normalize(who).Trim(' ', '.', ',')))
+            {
+                int next = NextStudent(names);
+                if (next < 0) return new Reply { Kind = ReplyKind.NotFound, Heard = text };
+                StartOver();
+                waitingGrade = grade;
+                return Pick(next);
+            }
+
+            var found = Find(who, grade.HasValue, text, names, ids);
+            if (Student >= 0 && (found.Close.Count == 0 || found.Close.Contains(Student)))
+            {
+                // Not about somebody else, so it was meant as the grade: "βάλε του επτά"
+                return SpokenNumbers.TryParseGrade(text, out decimal value)
+                    ? Write(Student, value)
+                    : new Reply { Kind = ReplyKind.NoGrade, Heard = text };
+            }
+
+            if (found.All.Count == 0) return new Reply { Kind = ReplyKind.NotFound, Heard = text };
+
+            if (IsChoosing && found.All.All(candidates.Contains)) grade ??= waitingGrade; // still about the same students
+            StartOver();
+            waitingGrade = grade;
+            if (found.Clear.HasValue) return Pick(found.Clear.Value);
+            candidates = found.All;
+            return new Reply { Kind = ReplyKind.Choose, Candidates = found.All, Heard = text };
+        }
+
+        private Reply Obey(ReplyKind command)
+        {
+            if (command == ReplyKind.Undo)
+            {
+                bool again = canRegrade;
+                StartOver();
+                canRegrade = false;
+                if (again) Student = lastGraded; // usually the grade was wrong, not the student
+                return new Reply { Kind = command, Student = Student };
+            }
+
+            if (command == ReplyKind.Cancelled) StartOver();
+            return new Reply { Kind = command };
+        }
+
+        private Reply Write(int student, decimal grade)
+        {
+            StartOver();
+            lastGraded = student;
+            canRegrade = true;
+            return new Reply { Kind = ReplyKind.Graded, Student = student, Grade = grade };
+        }
+
+        private Matches Find(string who, bool hasGrade, string text, IReadOnlyList<string> names, IReadOnlyList<string> ids)
+        {
+            string digits = SpokenNumbers.ExtractIdDigits(hasGrade ? who : text);
+            if (digits.Length > 0) return Narrow(StudentMatcher.LookUpId(ids, digits));
+
+            var byName = Narrow(StudentMatcher.LookUpName(names, who));
+            if (byName.All.Count > 0 || !hasGrade) return byName;
+
+            // "ΑΜ 7": what looked like a grade is part of an ID
+            return Student >= 0 ? byName : Narrow(StudentMatcher.LookUpId(ids, SpokenNumbers.ExtractIdDigits(text)));
+        }
+
+        /// <summary>While a list is shown, a first name or part of an ID means somebody in it, if possible.</summary>
+        private Matches Narrow(Matches found) => IsChoosing ? found.Among(candidates) : found;
+
+        private int PickedPlace(string word)
+        {
+            if (Yes.Contains(word)) return candidates.Count == 1 ? 0 : -1;
+
+            string last = word.Split(' ').Last(); // "το δύο", "number two", "ο πρώτος"
+            for (int i = 0; i < Places.Length && i < candidates.Count; i++)
+                if (Places[i].Any(place => last.StartsWith(place, System.StringComparison.Ordinal))) return i;
+
+            string digits = SpokenNumbers.ExtractIdDigits(word);
+            return digits.Length <= 2 && int.TryParse(digits, out int number) && number >= 1 && number <= candidates.Count
+                ? number - 1 : -1;
+        }
+
+        private int NextStudent(IReadOnlyList<string> names)
+        {
+            for (int i = (Student >= 0 ? Student : lastGraded) + 1; i < names.Count; i++)
+                if (!string.IsNullOrWhiteSpace(names[i])) return i;
+            return -1;
+        }
+    }
+}

@@ -83,6 +83,82 @@ MonoBehaviour:
     m_Key: space_hint
     m_Metadata:
       m_Items: []
+  - m_Id: 203289822330646528
+    m_Key: continue_last
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978176
+    m_Key: tips_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978177
+    m_Key: tip_both
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978178
+    m_Key: tip_both_meaning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978179
+    m_Key: tip_next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978180
+    m_Key: tip_next_meaning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172480
+    m_Key: tip_undo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172481
+    m_Key: tip_undo_meaning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172482
+    m_Key: tip_cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172483
+    m_Key: tip_cancel_meaning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172484
+    m_Key: tip_stop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822389366784
+    m_Key: tip_stop_meaning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822414532608
+    m_Key: hands_free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822414532609
+    m_Key: sounds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822469058560
+    m_Key: unsaved_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822477447168
+    m_Key: unsaved_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822477447169
+    m_Key: unsaved_save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822477447170
+    m_Key: unsaved_discard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822477447171
+    m_Key: unsaved_cancel
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

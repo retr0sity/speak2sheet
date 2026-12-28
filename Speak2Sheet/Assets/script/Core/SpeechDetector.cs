@@ -6,7 +6,7 @@ namespace Speak2Sheet
 {
     /// <summary>
     /// Tells a recording with speech from silence or steady background noise.
-    /// Needed because Whisper invents whole sentences when there is nothing to hear.
+    /// Saves a useless recognition when there is nothing to hear.
     /// </summary>
     public static class SpeechDetector
     {
@@ -31,12 +31,16 @@ namespace Speak2Sheet
         {
             var levels = new List<double>();
             for (int start = 0; start + size <= samples.Length; start += size)
-            {
-                double sum = 0;
-                for (int i = start; i < start + size; i++) sum += samples[i] * samples[i];
-                levels.Add(Math.Sqrt(sum / size));
-            }
+                levels.Add(Level(samples, start, size));
             return levels;
+        }
+
+        /// <summary>The loudness (RMS) of a part of a recording, from 0 to 1.</summary>
+        public static double Level(float[] samples, int start, int count)
+        {
+            double sum = 0;
+            for (int i = start; i < start + count; i++) sum += samples[i] * samples[i];
+            return Math.Sqrt(sum / count);
         }
     }
 }

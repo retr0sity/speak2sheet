@@ -25,6 +25,9 @@ public class ExcelLoader : MonoBehaviour
     [Header("UI References")]
     [SerializeField] private Button openExcelButton;
     [SerializeField] private Button openFirstButton; // in the empty table
+    [SerializeField] private Button continueButton;  // opens the last file again
+    [SerializeField] private TMP_Text continueText;
+    [SerializeField] private UnsavedDialog unsavedDialog;
     [SerializeField] private GradeTable table;
     [SerializeField] private GameObject emptyState;
     [SerializeField] private TMP_Text fileNameText;
@@ -57,6 +60,9 @@ public class ExcelLoader : MonoBehaviour
 
     /// <summary>Raised after another file was opened; row numbers from the previous one are void.</summary>
     public event Action Loaded;
+
+    /// <summary>Whether the ID, name and grade columns were recognised or chosen for this file.</summary>
+    public bool HasKnownColumns { get; private set; }
 
     public bool IsLoaded => gradebook != null;
     public int ColumnCount => gradebook?.ColumnCount ?? 0;
@@ -91,7 +97,11 @@ public class ExcelLoader : MonoBehaviour
         desiredColumns = SavedSettings.DisplayedColumns(desiredColumns);
         openExcelButton.onClick.AddListener(ShowFileDialog);
         openFirstButton.onClick.AddListener(ShowFileDialog);
-        table.Edited += UpdateCell;
+        continueButton.onClick.AddListener(Open);
+        continueButton.gameObject.SetActive(File.Exists(SavedSettings.LastFile));
+        continueText.text = Path.GetFileName(SavedSettings.LastFile);
+        Application.wantsToQuit += OnWantsToQuit;
+        table.Edited += OnEdited;
         LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
         FileBrowser.Skin = fileBrowserSkin;
         saveButton.interactable = false;
@@ -104,13 +114,17 @@ public class ExcelLoader : MonoBehaviour
         }
     }
 
-    private void UndoLastChange()
+    private void UndoLastChange() => Undo();
+
+    /// <summary>Reverts the latest change, if there is one.</summary>
+    public bool Undo()
     {
-        if (gradebook == null || !gradebook.Undo()) return;
+        if (gradebook == null || !gradebook.Undo()) return false;
 
         RefreshDisplay();
         UpdateUndoButton();
         autoSaveController.TriggerAutoSave();
+        return true;
     }
 
     private void UpdateUndoButton()
@@ -119,10 +133,36 @@ public class ExcelLoader : MonoBehaviour
             undoButton.interactable = gradebook != null && gradebook.CanUndo;
     }
 
-    private void ShowFileDialog()
-        => FilePicker.Open("pick_gradebook", Texts.Get("pick_excel"), new[] { ".xls", ".xlsx" }, LoadAndDisplayExcel);
+    /// <summary>Opens the last gradebook, or asks for one if there is none.</summary>
+    public void Open()
+    {
+        if (File.Exists(SavedSettings.LastFile)) LoadAndDisplayExcel(SavedSettings.LastFile);
+        else ShowFileDialog();
+    }
 
-    private void OnSaveButtonClicked()
+    private void ShowFileDialog() => AskAboutUnsaved(() =>
+        FilePicker.Open("pick_gradebook", Texts.Get("pick_excel"), new[] { ".xls", ".xlsx" }, LoadAndDisplayExcel));
+
+    /// <summary>Continues at once when nothing would be lost.</summary>
+    private void AskAboutUnsaved(Action proceed)
+    {
+        if (gradebook == null || !gradebook.HasUnsavedChanges) proceed();
+        else unsavedDialog.Ask(() => { if (TrySave()) proceed(); }, proceed);
+    }
+
+    private bool quitting;
+
+    private bool OnWantsToQuit()
+    {
+        if (quitting || gradebook == null || !gradebook.HasUnsavedChanges) return true;
+        AskAboutUnsaved(() => { quitting = true; Application.Quit(); });
+        return false;
+    }
+
+    private void OnSaveButtonClicked() => SaveNow();
+
+    /// <summary>Saves and says so.</summary>
+    public void SaveNow()
     {
         if (TrySave()) Noticed?.Invoke("saved", new object[0]);
     }
@@ -161,6 +201,8 @@ public class ExcelLoader : MonoBehaviour
             UpdateUndoButton();
             saveButton.interactable = true;
             fileNameText.text = Path.GetFileName(filePath);
+            SavedSettings.LastFile = gradebook.FilePath;
+            HasKnownColumns = recognised;
             Loaded?.Invoke();
             Noticed?.Invoke(recognised ? "columns_found" : "columns_check", new object[]
             {
@@ -221,7 +263,12 @@ public class ExcelLoader : MonoBehaviour
 
     public void SelectRow(int row) => table.Select(row);
 
-    public void FlashGrade(int row) => table.Flash(row);
+    /// <summary>Scrolls to a grade that was just written and draws attention to it.</summary>
+    public void ShowGrade(int row)
+    {
+        table.ScrollTo(row);
+        table.Flash(row);
+    }
 
     /// <summary>0 => A, 26 => AA</summary>
     public static string ColumnLetter(int columnIndex)
@@ -236,41 +283,44 @@ public class ExcelLoader : MonoBehaviour
         return s;
     }
 
-    public List<int> FindRowsByName(string query)
-        => StudentMatcher.FindByName(GetColumn(nameColumnIndex), query).Select(i => i + startRowIndex).ToList();
-
-    public List<int> FindRowsById(string query)
-        => StudentMatcher.FindById(GetColumn(idColumnIndex), query).Select(i => i + startRowIndex).ToList();
+    /// <summary>The names and IDs from the first student row on.</summary>
+    public List<string> StudentNames => GetColumn(nameColumnIndex);
+    public List<string> StudentIds => GetColumn(idColumnIndex);
 
     private List<string> GetColumn(int columnIndex)
         => gradebook?.GetColumn(columnIndex, startRowIndex) ?? new List<string>();
 
-    public void UpdateCell(int rowIndex, int colIndex, string newValue)
+    private void OnEdited(int row, int column, string text) => UpdateCell(row, column, text);
+
+    /// <returns>Whether the cell now holds the value.</returns>
+    public bool UpdateCell(int rowIndex, int colIndex, string newValue)
     {
         if (gradebook == null)
         {
             Debug.LogError("No workbook loaded. Cannot update cell.");
-            return;
+            return false;
         }
 
         var outcome = gradebook.Edit(rowIndex, colIndex, newValue, colIndex == gradeColumnIndex);
-        if (outcome == EditOutcome.Unchanged) return;
+        if (outcome == EditOutcome.Unchanged) return true;
 
         RefreshDisplay(); // also puts the old value back after a rejected edit
         if (outcome == EditOutcome.Rejected)
         {
             Failed?.Invoke("invalid_grade", newValue);
-            return;
+            return false;
         }
 
         UpdateUndoButton();
         autoSaveController.TriggerAutoSave();
+        return true;
     }
 
     private void OnDestroy()
     {
+        Application.wantsToQuit -= OnWantsToQuit;
         openExcelButton.onClick.RemoveListener(ShowFileDialog);
-        table.Edited -= UpdateCell;
+        table.Edited -= OnEdited;
         LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
     }
 
