@@ -20,6 +20,12 @@ public static class SavedSettings
         set => PlayerPrefs.SetInt("Sounds", value ? 1 : 0);
     }
 
+    public static Appearance.Look Look
+    {
+        get => (Appearance.Look)Mathf.Clamp(PlayerPrefs.GetInt("Look", 0), 0, 2);
+        set => PlayerPrefs.SetInt("Look", (int)value);
+    }
+
     /// <summary>The gradebook opened last, offered when the app starts.</summary>
     public static string LastFile
     {

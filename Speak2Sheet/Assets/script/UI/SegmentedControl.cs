@@ -8,10 +8,13 @@ public class SegmentedControl : MonoBehaviour
 {
     [SerializeField] private Button[] segments;
 
+    private int chosen = -1;
+
     public event Action<int> Changed;
 
     private void Awake()
     {
+        Theme.Changed += Draw;
         for (int i = 0; i < segments.Length; i++)
         {
             int index = i;
@@ -23,13 +26,21 @@ public class SegmentedControl : MonoBehaviour
         }
     }
 
+    private void OnDestroy() => Theme.Changed -= Draw;
+
     /// <summary>Marks a segment as chosen without raising <see cref="Changed"/>.</summary>
-    public void Show(int chosen)
+    public void Show(int index)
+    {
+        chosen = index;
+        Draw();
+    }
+
+    private void Draw()
     {
         for (int i = 0; i < segments.Length; i++)
         {
-            segments[i].image.color = i == chosen ? Theme.Card : Color.clear;
-            segments[i].GetComponentInChildren<TMP_Text>().color = i == chosen ? Theme.Ink : Theme.InkSoft;
+            segments[i].image.color = i == chosen ? Theme.Get(Tone.Raised) : Color.clear;
+            segments[i].GetComponentInChildren<TMP_Text>().color = i == chosen ? Theme.Get(Tone.Ink) : Theme.Get(Tone.InkSoft);
         }
     }
 }
