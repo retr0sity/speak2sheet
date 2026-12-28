@@ -22,8 +22,8 @@ Add `-Unity` to also run the tests inside Unity. Close the project in the editor
 1. Branch off `develop`, for example `fix/lost-decimals`.
 2. Write a test that shows the bug, and see it **fail**.
 3. Fix the bug, and see the test pass.
-4. Open a pull request into `develop`. Merge it when the checks are green, then delete the branch.
-5. For a release, open a pull request from `develop` into `main`.
+4. Open a pull request into `develop`. GitHub only allows merging it when all checks are green. Delete the branch afterwards.
+5. For a release, open a pull request from `develop` into `main`. Pushing to these two branches directly is not possible.
 
 The test stays, so the same bug cannot come back unnoticed. That is regression testing.
 
