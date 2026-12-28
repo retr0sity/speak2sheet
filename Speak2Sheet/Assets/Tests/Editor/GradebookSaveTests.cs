@@ -58,7 +58,7 @@ namespace Speak2Sheet.Tests
             Assert.AreEqual(8.0, ReadCell(FilePath, Ungraded, GradeColumn).NumericCellValue);
         }
 
-        [Test]
+        [Test, Platform("Win", Reason = "Linux lets a file be replaced while another program has it open")]
         public void FailedSaveLeavesTheOriginalAndCanBeRetried()
         {
             byte[] original = File.ReadAllBytes(FilePath);
