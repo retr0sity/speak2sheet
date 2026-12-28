@@ -159,6 +159,22 @@ MonoBehaviour:
     m_Key: unsaved_cancel
     m_Metadata:
       m_Items: []
+  - m_Id: 203298984221503488
+    m_Key: appearance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203298984250863616
+    m_Key: look_auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203298984255057920
+    m_Key: look_light
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203298984255057921
+    m_Key: look_dark
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

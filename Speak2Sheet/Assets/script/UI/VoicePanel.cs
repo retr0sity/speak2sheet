@@ -57,10 +57,10 @@ public class VoicePanel : MonoBehaviour
     public void SetListening(bool on)
     {
         isListening = on;
-        recordButton.image.color = on ? Theme.Recording : Theme.Mint;
+        recordButton.image.color = on ? Theme.Get(Tone.Recording) : Theme.Get(Tone.Mint);
         recordIcon.sprite = on ? stopSprite : microphoneSprite;
-        recordIcon.color = on ? Color.white : Theme.Forest;
-        var ring = on ? Theme.Recording : Theme.Mint;
+        recordIcon.color = on ? Color.white : Theme.Get(Tone.Forest);
+        var ring = on ? Theme.Get(Tone.Recording) : Theme.Get(Tone.Mint);
         ring.a = 0.22f;
         levelRing.color = ring;
     }
@@ -77,13 +77,13 @@ public class VoicePanel : MonoBehaviour
         promptText.text = prompt;
         hintText.text = hint;
         for (int i = 0; i < steps.Length; i++)
-            steps[i].color = i <= step ? Theme.Mint : Theme.ForestLight;
+            steps[i].color = i <= step ? Theme.Get(Tone.Mint) : Theme.Get(Tone.ForestLight);
     }
 
     public void ShowStatus(string text, bool isError)
     {
         statusText.text = text;
-        statusText.color = isError ? Theme.ErrorOnForest : Theme.CreamSoft;
+        statusText.color = isError ? Theme.Get(Tone.ErrorOnForest) : Theme.Get(Tone.CreamSoft);
     }
 
     public void ClearResults()
