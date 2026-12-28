@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Speak2Sheet
 {
-    /// <summary>Reads Greek number words and digits out of a speech transcript.</summary>
+    /// <summary>Reads Greek and English number words and digits out of a speech transcript.</summary>
     public static class SpokenNumbers
     {
         private enum Kind { Number, Separator, Half, Other }
@@ -39,6 +39,12 @@ namespace Speak2Sheet
             {"ΕΚΑΤΟ", 100}, {"ΕΚΑΤΟΝ", 100}, {"ΔΙΑΚΟΣΙΑ", 200}, {"ΤΡΙΑΚΟΣΙΑ", 300}, {"ΤΕΤΡΑΚΟΣΙΑ", 400},
             {"ΠΕΝΤΑΚΟΣΙΑ", 500}, {"ΕΞΑΚΟΣΙΑ", 600}, {"ΕΠΤΑΚΟΣΙΑ", 700}, {"ΕΦΤΑΚΟΣΙΑ", 700},
             {"ΟΚΤΑΚΟΣΙΑ", 800}, {"ΟΧΤΑΚΟΣΙΑ", 800}, {"ΕΝΝΙΑΚΟΣΙΑ", 900}, {"ΕΝΝΕΑΚΟΣΙΑ", 900},
+
+            {"ZERO", 0}, {"ONE", 1}, {"TWO", 2}, {"THREE", 3}, {"FOUR", 4}, {"FIVE", 5}, {"SIX", 6},
+            {"SEVEN", 7}, {"EIGHT", 8}, {"NINE", 9}, {"TEN", 10}, {"ELEVEN", 11}, {"TWELVE", 12},
+            {"THIRTEEN", 13}, {"FOURTEEN", 14}, {"FIFTEEN", 15}, {"SIXTEEN", 16}, {"SEVENTEEN", 17},
+            {"EIGHTEEN", 18}, {"NINETEEN", 19}, {"TWENTY", 20}, {"THIRTY", 30}, {"FORTY", 40},
+            {"FIFTY", 50}, {"SIXTY", 60}, {"SEVENTY", 70}, {"EIGHTY", 80}, {"NINETY", 90},
         };
 
         /// <summary>
@@ -49,7 +55,7 @@ namespace Speak2Sheet
             => string.Concat(Read(transcript).Where(i => i.Kind == Kind.Number).Select(i => i.Digits));
 
         /// <summary>
-        /// Reads a single grade: "επτά κόμμα πέντε", "7,5", "επτά και μισό", "εφτάμισι".
+        /// Reads a single grade: "επτά κόμμα πέντε", "7,5", "επτά και μισό", "εφτάμισι", "seven point five", "seven and a half".
         /// Fails when there is no number, more than one, or one that is not a valid grade,
         /// so that the user is asked again instead of a guess being written.
         /// </summary>
@@ -109,9 +115,19 @@ namespace Speak2Sheet
             for (int i = 0; i < tokens.Count; i++)
             {
                 string token = tokens[i];
+                if (token == "HUNDRED")
+                {
+                    // "two hundred", unlike Greek, says the hundreds as a separate word
+                    if (last >= 1 && last < 10 && sum < 10) sum *= 100;
+                    else { CloseNumber(); sum = 100; }
+                    last = 100;
+                    continue;
+                }
+                if (token == "AND" && last >= 100 && i + 1 < tokens.Count && Words.ContainsKey(tokens[i + 1])) continue;
+
                 if (Words.TryGetValue(token, out int value))
                 {
-                    if (Combines(last, value)) sum += value;
+                    if (Combines(last, value) && !(last == 10 && tokens[i - 1] == "TEN")) sum += value;
                     else { CloseNumber(); sum = value; }
                     last = value;
                     continue;
@@ -119,13 +135,13 @@ namespace Speak2Sheet
 
                 CloseNumber();
                 if (char.IsDigit(token[0])) items.Add(new Item(Kind.Number, token));
-                else if (token == "." || token == ",")
+                else if (token == "." || token == "," || token == "POINT")
                 {
                     if (items.Count == 0 || items[items.Count - 1].Kind != Kind.Separator)
                         items.Add(new Item(Kind.Separator));
                 }
                 else if (IsHalf(token)) items.Add(new Item(Kind.Half));
-                else if ((token == "ΚΑΙ" || token == "ΚΙ") && i + 1 < tokens.Count && IsHalf(tokens[i + 1])) { }
+                else if (LeadsToHalf(tokens, i)) { }
                 else items.Add(new Item(Kind.Other));
             }
             CloseNumber();
@@ -139,7 +155,14 @@ namespace Speak2Sheet
             return last == 10 && next >= 3 && next < 10; // "δέκα τρία" heard as two words
         }
 
-        private static bool IsHalf(string token) => Regex.IsMatch(token, "^ΜΙΣ[ΟΙΗΥ]$");
+        private static bool IsHalf(string token) => token == "HALF" || Regex.IsMatch(token, "^ΜΙΣ[ΟΙΗΥ]$");
+
+        /// <summary>True for the filler in "και μισό" and "and a half".</summary>
+        private static bool LeadsToHalf(List<string> tokens, int i)
+        {
+            while (i < tokens.Count && (tokens[i] == "ΚΑΙ" || tokens[i] == "ΚΙ" || tokens[i] == "AND" || tokens[i] == "A")) i++;
+            return i < tokens.Count && IsHalf(tokens[i]);
+        }
 
         /// <summary>Splits words Whisper glues together: ΕΦΤΑΚΟΜΜΑΠΕΝΤΕ and ΕΦΤΑΜΙΣΙ.</summary>
         private static IEnumerable<string> Expand(string token)

@@ -53,10 +53,19 @@ public class SpeechToTextManager : MonoBehaviour
     [SerializeField] private Button selectModelButton;     // “Choose Model…” button
     [SerializeField] private TMP_Text modelPathText;       // displays current model path
 
+    [Header("Speech Language")]
+    [SerializeField] private TMP_Dropdown speechLanguageDropdown;
+
     [Header("Localized Messages")]
     [SerializeField] private LocalizedString transcribingMessage;
     [SerializeField] private LocalizedString selectMessage;
 
+
+    // Languages the number words and name matching support, as Whisper codes. Greek is the default.
+    private static readonly string[] SpeechLanguages = { "el", "en" };
+    private static readonly List<string> SpeechLanguageNames = new List<string> { "Ελληνικά", "English" };
+    private const string SpeechLanguageKey = "SpeechLanguage";
+    private int speechLanguage;
 
     private string whisperExePath;
     private string modelBinPath;
@@ -92,6 +101,12 @@ public class SpeechToTextManager : MonoBehaviour
 
         // wire up the user-override button
         selectModelButton.onClick.AddListener(OnSelectModelClicked);
+        speechLanguage = Mathf.Max(0, Array.IndexOf(SpeechLanguages, PlayerPrefs.GetString(SpeechLanguageKey, SpeechLanguages[0])));
+        speechLanguageDropdown.ClearOptions();
+        speechLanguageDropdown.AddOptions(SpeechLanguageNames);
+        speechLanguageDropdown.SetValueWithoutNotify(speechLanguage);
+        speechLanguageDropdown.onValueChanged.AddListener(OnSpeechLanguageChanged);
+
         excelLoader.Failed += ShowError;
         excelLoader.Loaded += OnGradebookLoaded;
     }
@@ -139,6 +154,12 @@ public class SpeechToTextManager : MonoBehaviour
         UpdateUI(); // Will refresh status & button text based on new language
     }
 
+
+    private void OnSpeechLanguageChanged(int index)
+    {
+        speechLanguage = index;
+        PlayerPrefs.SetString(SpeechLanguageKey, SpeechLanguages[index]);
+    }
 
     private void OnSelectModelClicked()
     {
@@ -397,7 +418,7 @@ public class SpeechToTextManager : MonoBehaviour
             string grammarArg = grammarFilePath != null
                 ? $" --grammar \"{grammarFilePath.Replace("\\", "/")}\" --grammar-penalty {grammarPenalty}"
                 : string.Empty;
-            string args = $"-m \"{modelArg}\"{grammarArg} -f \"{fileArg}\" -l el";
+            string args = $"-m \"{modelArg}\"{grammarArg} -f \"{fileArg}\" -l {SpeechLanguages[speechLanguage]}";
             Debug.Log($"[Whisper] Executing: {whisperExePath} {args}");
             var psi = new ProcessStartInfo
             {
