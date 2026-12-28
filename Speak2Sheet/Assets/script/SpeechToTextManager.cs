@@ -1,6 +1,7 @@
 // SpeechToTextManager.cs
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 using System;
 using System.IO;
@@ -97,7 +98,7 @@ public class SpeechToTextManager : MonoBehaviour
     
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Space))
+        if (Input.GetKeyDown(KeyCode.Space) && !FileBrowser.IsOpen && !IsTyping())
         {
             OnRecordButtonClicked();
         }
@@ -112,6 +113,12 @@ public class SpeechToTextManager : MonoBehaviour
         foreach (Transform child in resultsContent)
             Destroy(child.gameObject);
         resultsPanel.SetActive(false);
+    }
+
+    private static bool IsTyping()
+    {
+        var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+        return selected != null && selected.TryGetComponent(out TMP_InputField field) && field.isFocused;
     }
 
     private void OnSelectStringChanged(string localized)
