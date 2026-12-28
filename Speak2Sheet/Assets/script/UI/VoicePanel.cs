@@ -7,12 +7,12 @@ using UnityEngine.UI;
 /// <summary>The green panel: what to say next, the microphone button, messages and search results.</summary>
 public class VoicePanel : MonoBehaviour
 {
-    public enum Activity { Idle, Recording, Working }
-
     [SerializeField] private TMP_Text promptText;
     [SerializeField] private TMP_Text hintText;
     [SerializeField] private TMP_Text statusText;
     [SerializeField] private Image[] steps; // student, grade
+
+    [SerializeField] private GameObject tips; // what can be said, shown while there are no results
 
     [Header("Microphone")]
     [SerializeField] private Button recordButton;
@@ -27,7 +27,7 @@ public class VoicePanel : MonoBehaviour
     [SerializeField] private StudentResult resultTemplate;
 
     private readonly List<StudentResult> shown = new List<StudentResult>();
-    private Activity activity;
+    private bool isListening, isBusy;
     private float level;
 
     public event Action RecordClicked;
@@ -39,29 +39,34 @@ public class VoicePanel : MonoBehaviour
     {
         recordButton.onClick.AddListener(() => RecordClicked?.Invoke());
         resultTemplate.gameObject.SetActive(false);
-        SetActivity(Activity.Idle);
+        SetListening(false);
+        SetBusy(false);
     }
 
     private void Update()
     {
-        level = Mathf.Lerp(level, activity == Activity.Recording ? Level : 0, Time.unscaledDeltaTime * 12);
+        level = Mathf.Lerp(level, isListening ? Level : 0, Time.unscaledDeltaTime * 12);
         levelRing.rectTransform.localScale = Vector3.one * (1 + 0.45f * level);
-        if (activity == Activity.Working)
+        if (isBusy)
             spinner.rectTransform.Rotate(0, 0, -300 * Time.unscaledDeltaTime);
     }
 
-    public void SetActivity(Activity value)
+    public void SetListening(bool on)
     {
-        activity = value;
-        bool recording = value == Activity.Recording;
-        recordButton.interactable = value != Activity.Working;
-        recordButton.image.color = recording ? Theme.Recording : Theme.Mint;
-        recordIcon.sprite = recording ? stopSprite : microphoneSprite;
-        recordIcon.color = recording ? Color.white : Theme.Forest;
-        var ring = recording ? Theme.Recording : Theme.Mint;
+        isListening = on;
+        recordButton.image.color = on ? Theme.Recording : Theme.Mint;
+        recordIcon.sprite = on ? stopSprite : microphoneSprite;
+        recordIcon.color = on ? Color.white : Theme.Forest;
+        var ring = on ? Theme.Recording : Theme.Mint;
         ring.a = 0.22f;
         levelRing.color = ring;
-        spinner.enabled = value == Activity.Working;
+    }
+
+    /// <summary>Shows that speech is being recognised, which can happen while listening goes on.</summary>
+    public void SetBusy(bool on)
+    {
+        isBusy = on;
+        spinner.enabled = on;
     }
 
     public void ShowPrompt(string prompt, string hint, int step)
@@ -82,19 +87,16 @@ public class VoicePanel : MonoBehaviour
     {
         foreach (var result in shown) Destroy(result.gameObject);
         shown.Clear();
+        tips.SetActive(true);
     }
 
-    public void AddResult(int row, string studentName, string id, string grade, Action<int> chosen)
+    public void AddResult(int student, string studentName, string id, string grade, Action<int> chosen)
     {
         var result = Instantiate(resultTemplate, results.content);
         result.gameObject.SetActive(true);
-        result.Show(row, studentName, id, grade, chosen);
+        result.Show(shown.Count + 1, student, studentName, id, grade, chosen);
         shown.Add(result);
+        tips.SetActive(false);
         results.verticalNormalizedPosition = 1;
-    }
-
-    public void MarkChosen(int row)
-    {
-        foreach (var result in shown) result.SetChosen(result.Row == row);
     }
 }

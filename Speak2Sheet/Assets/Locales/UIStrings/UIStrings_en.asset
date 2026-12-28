@@ -83,7 +83,83 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 203283845757825024
-    m_Localized: Press Space to start and stop
+    m_Localized: Space starts and stops listening
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822330646528
+    m_Localized: Continue with
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978176
+    m_Localized: You can also say
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978177
+    m_Localized: Smith seven
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978178
+    m_Localized: name and grade together
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978179
+    m_Localized: Next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822380978180
+    m_Localized: the next one in the list
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172480
+    m_Localized: Undo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172481
+    m_Localized: fix the last grade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172482
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172483
+    m_Localized: pick someone else
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822385172484
+    m_Localized: Stop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822389366784
+    m_Localized: pause listening
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822414532608
+    m_Localized: Listen hands-free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822414532609
+    m_Localized: Sounds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822469058560
+    m_Localized: Save your changes?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822477447168
+    m_Localized: Otherwise the new grades will be lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822477447169
+    m_Localized: Save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822477447170
+    m_Localized: Don't save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203289822477447171
+    m_Localized: Cancel
     m_Metadata:
       m_Items: []
   references:

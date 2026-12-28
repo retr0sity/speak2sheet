@@ -175,6 +175,34 @@ MonoBehaviour:
     m_Key: pick_excel
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129561
+    m_Key: prompt_choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129562
+    m_Key: hint_choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129563
+    m_Key: heard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129564
+    m_Key: paused
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129565
+    m_Key: rewrote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129566
+    m_Key: undone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129567
+    m_Key: nothing_to_undo
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
