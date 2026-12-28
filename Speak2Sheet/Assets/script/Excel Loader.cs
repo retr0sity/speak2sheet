@@ -8,12 +8,11 @@ using SimpleFileBrowser;
 using System.Collections.Generic;
 using System.Linq;
 using Speak2Sheet;
-
-
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 
 public class ExcelLoader : MonoBehaviour
 {
-
     [Header("Auto-Save")]
     [SerializeField] private AutoSaveController autoSaveController;
 
@@ -21,19 +20,16 @@ public class ExcelLoader : MonoBehaviour
     [Tooltip("Column index used when finding rows by Name")]
     [SerializeField] private int nameColumnIndex = 1;
 
-    [SerializeField] private GameObject editableCellPrefab;
-    [SerializeField] private GameObject columnHeaderCellPrefab;
-    [SerializeField] private GameObject rowHeaderCellPrefab;
-    [SerializeField] private GameObject placeholderCellPrefab;
-
-
     public int NameColumnIndex => nameColumnIndex;
-
 
     [Header("UI References")]
     [SerializeField] private Button openExcelButton;
-    [SerializeField] private RectTransform gridContent;
-    [SerializeField] private GameObject cellPrefab; // Prefab with a TextMeshProUGUI component
+    [SerializeField] private Button openFirstButton; // in the empty table
+    [SerializeField] private GradeTable table;
+    [SerializeField] private GameObject emptyState;
+    [SerializeField] private TMP_Text fileNameText;
+    [SerializeField] private TMP_Text summaryText;
+    [SerializeField] private UISkin fileBrowserSkin;
 
     [Header("Display Settings")]
     [Tooltip("Which column indices to show in the grid")]  
@@ -51,7 +47,6 @@ public class ExcelLoader : MonoBehaviour
     [SerializeField] private Button saveButton;   // assign in the Inspector
     [SerializeField] private Button undoButton;   // assign in the Inspector
 
-
     private Gradebook gradebook;
 
     /// <summary>Raised with a SpeechToTextUI key and its argument when something must be shown to the user.</summary>
@@ -64,19 +59,22 @@ public class ExcelLoader : MonoBehaviour
     public event Action Loaded;
 
     public bool IsLoaded => gradebook != null;
+    public int ColumnCount => gradebook?.ColumnCount ?? 0;
 
     // Expose for other scripts or UI
     public List<int> DesiredColumns => desiredColumns;
     public int StartRowIndex => startRowIndex;
     public int IdColumnIndex => idColumnIndex;
     public int GradeColumnIndex => gradeColumnIndex;
-    public void SetIdColumnIndex(int idx)    { idColumnIndex    = idx; RememberColumns(); }
-    public void SetNameColumnIndex(int idx)  { nameColumnIndex  = idx; RememberColumns(); }
-    public void SetGradeColumnIndex(int idx) { gradeColumnIndex = idx; RememberColumns(); }
+    public void SetIdColumnIndex(int idx)    { idColumnIndex    = idx; ColumnsChanged(); }
+    public void SetNameColumnIndex(int idx)  { nameColumnIndex  = idx; ColumnsChanged(); }
+    public void SetGradeColumnIndex(int idx) { gradeColumnIndex = idx; ColumnsChanged(); }
 
-    private void RememberColumns()
+    private void ColumnsChanged()
     {
-        if (gradebook != null) SavedSettings.SetColumnsFor(gradebook.FilePath, idColumnIndex, nameColumnIndex, gradeColumnIndex);
+        if (gradebook == null) return;
+        SavedSettings.SetColumnsFor(gradebook.FilePath, idColumnIndex, nameColumnIndex, gradeColumnIndex);
+        RefreshDisplay();
     }
 
     public void SetColumnDisplayed(int column, bool displayed)
@@ -91,11 +89,14 @@ public class ExcelLoader : MonoBehaviour
     private void Awake()
     {
         desiredColumns = SavedSettings.DisplayedColumns(desiredColumns);
-        FileBrowser.SetFilters(true, new FileBrowser.Filter("Excel Files", ".xls", ".xlsx"));
-        FileBrowser.SetDefaultFilter(".xlsx");
         openExcelButton.onClick.AddListener(ShowFileDialog);
+        openFirstButton.onClick.AddListener(ShowFileDialog);
+        table.Edited += UpdateCell;
+        LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+        FileBrowser.Skin = fileBrowserSkin;
+        saveButton.interactable = false;
+        fileNameText.text = summaryText.text = "";
         saveButton.onClick.AddListener(OnSaveButtonClicked);
-        // Existing code…
         if (undoButton != null)
         {
             undoButton.onClick.AddListener(UndoLastChange);
@@ -119,23 +120,7 @@ public class ExcelLoader : MonoBehaviour
     }
 
     private void ShowFileDialog()
-{
-    // ensure only Excel files are shown
-    FileBrowser.SetFilters(true, new FileBrowser.Filter("Excel Files", ".xls", ".xlsx"));
-    FileBrowser.SetDefaultFilter(".xlsx");
-    
-    FileBrowser.ShowLoadDialog(
-        paths => LoadAndDisplayExcel(paths[0]),
-        () => Debug.Log("Excel load canceled"),
-        FileBrowser.PickMode.Files,
-        false,
-        null,
-        null,
-        "Select Excel File",
-        "Open"
-    );
-}
-
+        => FilePicker.Open("pick_gradebook", Texts.Get("pick_excel"), new[] { ".xls", ".xlsx" }, LoadAndDisplayExcel);
 
     private void OnSaveButtonClicked()
     {
@@ -166,8 +151,6 @@ public class ExcelLoader : MonoBehaviour
     /// <summary>Saves without reporting success, for auto-save.</summary>
     public void SaveFile() => TrySave();
 
-
-
     public void LoadAndDisplayExcel(string filePath)
     {
         try
@@ -176,10 +159,12 @@ public class ExcelLoader : MonoBehaviour
             bool recognised = ApplyDetectedLayout();
             PopulateGrid();
             UpdateUndoButton();
+            saveButton.interactable = true;
+            fileNameText.text = Path.GetFileName(filePath);
             Loaded?.Invoke();
             Noticed?.Invoke(recognised ? "columns_found" : "columns_check", new object[]
             {
-                ColumnIndexToLetter(idColumnIndex), ColumnIndexToLetter(nameColumnIndex), ColumnIndexToLetter(gradeColumnIndex)
+                ColumnLetter(idColumnIndex), ColumnLetter(nameColumnIndex), ColumnLetter(gradeColumnIndex)
             });
         }
         catch (Exception ex)
@@ -207,94 +192,49 @@ public class ExcelLoader : MonoBehaviour
         return chosen != null || layout.IsComplete;
     }
 
-    /// <summary>
-    /// Re-applies the current DesiredColumns & startRowIndex settings to the grid.
-    /// </summary>
+    /// <summary>Shows the gradebook again after its contents or the settings changed.</summary>
     public void RefreshDisplay()
     {
-         Debug.Log($"[ExcelLoader] RefreshDisplay() called; DesiredColumns now = [{string.Join(",", desiredColumns)}]");
-        if (gradebook != null)
-            PopulateGrid();
+        if (gradebook != null) PopulateGrid();
     }
 
     private void PopulateGrid()
-{
-    // 1) clear out old
-    foreach (Transform child in gridContent) Destroy(child.gameObject);
-
-    // 2) tell GridLayoutGroup we want (N+1) columns
-    var grid = gridContent.GetComponent<GridLayoutGroup>();
-    grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-    grid.constraintCount = desiredColumns.Count + 1;
-
-    int dataRowStart = startRowIndex;
-
-    // --- HEADER ROW (y = –1) ---
-
-    // 3a) corner cell placeholder
-    var corner = Instantiate(placeholderCellPrefab, gridContent);
-    
-    corner.GetComponentInChildren<TextMeshProUGUI>()?.SetText("");
-
-    // 3b) column letters (or placeholders)
-    foreach (int c in desiredColumns)
     {
-        if (c >= 0 && c < gradebook.ColumnCount)
-        {
-            // real header
-            string letter = ColumnIndexToLetter(c);
-            var hdr = Instantiate(columnHeaderCellPrefab, gridContent);
-            hdr.GetComponent<CellController>().Initialize(-1, c, letter);
-        }
-        else
-        {
-            // empty placeholder
-            var ph = Instantiate(placeholderCellPrefab, gridContent);
-            
-            ph.GetComponentInChildren<TextMeshProUGUI>()?.SetText("");
-        }
+        emptyState.SetActive(false);
+        table.Show(gradebook, desiredColumns, startRowIndex, gradeColumnIndex);
+
+        var names = GetColumn(nameColumnIndex);
+        var grades = GetColumn(gradeColumnIndex);
+        int students = names.Count(name => name.Trim().Length > 0);
+        int graded = names.Zip(grades, (name, grade) => name.Trim().Length > 0 && grade.Trim().Length > 0).Count(done => done);
+        summaryText.text = Texts.Get("summary", graded, students);
     }
 
-    // --- DATA ROWS ---
-    for (int r = dataRowStart; r < gradebook.RowCount; r++)
-    {
-        // 4a) row‐header (always exists)
-        int displayNumber = (r - dataRowStart) + 1;
-        var rowHdr = Instantiate(rowHeaderCellPrefab, gridContent);
-        rowHdr.GetComponent<CellController>().Initialize(r, -1, displayNumber.ToString());
+    private void OnLocaleChanged(Locale locale) => RefreshDisplay();
 
-        // 4b) data columns or placeholders
-        foreach (int c in desiredColumns)
+    /// <summary>"D · ΑΓΜ", or only the letter when the column has no title.</summary>
+    public string ColumnName(int column)
+    {
+        string title = gradebook != null && startRowIndex > 0 ? gradebook.GetText(startRowIndex - 1, column).Trim() : "";
+        return title.Length > 0 ? $"{ColumnLetter(column)} · {title}" : ColumnLetter(column);
+    }
+
+    public void SelectRow(int row) => table.Select(row);
+
+    public void FlashGrade(int row) => table.Flash(row);
+
+    /// <summary>0 => A, 26 => AA</summary>
+    public static string ColumnLetter(int columnIndex)
+    {
+        var s = "";
+        while (columnIndex >= 0)
         {
-            if (c >= 0 && c < gradebook.ColumnCount)
-            {
-                var cellGO = Instantiate(editableCellPrefab, gridContent);
-                var ctrl   = cellGO.GetComponent<CellController>();
-                ctrl.Initialize(r, c, gradebook.GetText(r, c));
-            }
-            else
-            {
-                // maintain alignment with a blank slot
-                var ph = Instantiate(placeholderCellPrefab, gridContent);
-                
-                ph.GetComponentInChildren<TextMeshProUGUI>()?.SetText("");
-            }
+            int rem = columnIndex % 26;
+            s = (char)('A' + rem) + s;
+            columnIndex = (columnIndex / 26) - 1;
         }
+        return s;
     }
-}
-
-private string ColumnIndexToLetter(int columnIndex)
-{
-    var s = "";
-    while (columnIndex >= 0)
-    {
-        int rem = columnIndex % 26;
-        s = (char)('A' + rem) + s;
-        columnIndex = (columnIndex / 26) - 1;
-    }
-    return s;
-}
-
 
     public List<int> FindRowsByName(string query)
         => StudentMatcher.FindByName(GetColumn(nameColumnIndex), query).Select(i => i + startRowIndex).ToList();
@@ -327,10 +267,11 @@ private string ColumnIndexToLetter(int columnIndex)
         autoSaveController.TriggerAutoSave();
     }
 
-
     private void OnDestroy()
     {
         openExcelButton.onClick.RemoveListener(ShowFileDialog);
+        table.Edited -= UpdateCell;
+        LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
     }
 
     /// <summary>
@@ -338,6 +279,5 @@ private string ColumnIndexToLetter(int columnIndex)
     /// </summary>
     public string GetCellValue(int rowIndex, int colIndex)
         => gradebook?.GetText(rowIndex, colIndex) ?? "";
-
 
 }

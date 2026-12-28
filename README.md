@@ -6,6 +6,8 @@ This project was developed as part of my **Bachelor Thesis** in the Digital Syst
 📄 **Official Thesis PDF:**  
 [https://ir.lib.uth.gr/xmlui/bitstream/handle/11615/86513/32043.pdf?sequence=4](http://ir.lib.uth.gr/xmlui/bitstream/handle/11615/86513/32043.pdf?sequence=4&isAllowed=y)
 
+![The app while it listens for a grade](docs/screenshot.png)
+
 ---
 
 ## 📌 Overview
@@ -19,22 +21,22 @@ The application supports:
 - Real-time Excel editing inside Unity
 - Automatic saving & undo history
 - Student matching using approximate string matching (Levenshtein)
-- Unity-based dynamic grid UI
+- A clean interface that tells you what to say next
 - Cross-platform builds (Windows & Linux)
 
 ---
 
 ## ✨ Features
 
-- 🎤 **Offline Speech-to-Text** using Whisper.cpp  
+- 🎤 **Offline Speech-to-Text** with Cohere Transcribe 2.0 Nano, running on the processor  
 - 🇬🇷🇬🇧 **Bilingual Input & Interface** (Greek + English)  
-- 📊 **Live Excel Grid** generated dynamically  
+- 📊 **Live gradebook table** that stays fast with long lists  
 - 🔎 **Approximate student search** by spelling and sound  
 - 🧭 **Automatic detection** of the header row and columns  
 - 📝 **Voice-controlled grade entry**  
 - ↩️ **Undo stack** for safe editing  
 - 💾 **Auto-Save + Manual Save** options  
-- 📁 **Built-in file browser** (Excel + Whisper model selection)  
+- 📁 **Built-in file browser** (Excel files and speech models)  
 - 🖥️ **Works on Windows & Linux**  
 
 ---
@@ -44,7 +46,8 @@ The application supports:
 | Component | Technology |
 |----------|------------|
 | Engine | Unity 6000.4.2f1 |
-| Speech Recognition | Whisper.cpp |
+| Speech Recognition | [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) 0.6.0 |
+| Speech Model | [Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) (Q4_K_M) |
 | Excel Reading | ExcelDataReader |
 | Excel Writing | NPOI |
 | UI Framework | uGUI, TextMeshPro |
@@ -87,19 +90,19 @@ No internet connection required.
 
 ### 1. Open Excel File
 
-Press **Open Excel File** and choose an `.xls` or `.xlsx` file. The first sheet is used.
+Press **Open** and choose an `.xls` or `.xlsx` file. The first sheet is used.
 
-The app looks for the header row and the ID, name and grade columns by their titles, in Greek or English (e.g. "ΑΓΜ", "Ονοματεπώνυμο", "Βαθμολογία", "Student ID", "Name", "Grade"). The status text shows which columns it uses.
+The app looks for the header row and the ID, name and grade columns by their titles, in Greek or English (e.g. "ΑΓΜ", "Ονοματεπώνυμο", "Βαθμολογία", "Student ID", "Name", "Grade"). The green panel shows which columns it uses, and the grade column is tinted.
 
 ---
 
 ### 2. Check the Settings
 
 If a column was not recognised, choose it in **Settings**. Your choice is remembered for that file. You can also set:
-- Which columns are displayed in the grid
+- Which columns are shown in the table
 - The interface language and, separately, the **speech language** (Greek by default)
 - Auto-Save
-- The Whisper model
+- The speech model
 
 Settings are kept between runs.
 
@@ -107,12 +110,12 @@ Settings are kept between runs.
 
 ### 3. Record
 
-Press **Start Recording** or the **Space** bar, speak, and press again to stop. A recording can last up to one minute.
+Press the **microphone** or the **Space** bar, speak, and press again to stop. A recording can last up to one minute.
 
-1. Say a student's name or ID (e.g., "Παπαδόπουλος" or "3120052") and pick the right entry from the results
-2. Say the grade, from 0 to 10 (e.g., "επτά κόμμα πέντε" or "seven point five" → 7.5)
+1. Say a student's name or ID (e.g., "Παπαδόπουλος" or "3120052") and pick the right student from the results. The app starts listening for the grade at once
+2. Say the grade, from 0 to 10 (e.g., "επτά κόμμα πέντε" or "seven point five" → 7.5) and press again to stop
 
-You can also click a cell and type. **Undo** reverts the last change.
+You can also double-click a cell and type. **Undo** reverts the last change.
 
 ---
 
@@ -124,16 +127,16 @@ You can also click a cell and type. **Undo** reverts the last change.
 
 ---
 
-### Using Another Whisper Model (optional)
+### Using Another Speech Model (optional)
 
-The release includes the `small` model (`ggml-small-q8_0.bin`). Other whisper.cpp models (`ggml-*.bin`) can be chosen in **Settings**. Larger models are usually more accurate but slower.
+The release includes `cohere-transcribe-2.0-nano-Q4_K_M.gguf` (335 MB). Other models in the `.gguf` format of transcribe.cpp can be chosen in **Settings**, if they support Greek and English. Whisper `.bin` files from earlier versions no longer work.
 
 ---
 
 ## 🧪 Building from Source
 
 1. Open the `Speak2Sheet` folder with Unity 6000.4.2f1
-2. The speech model is too large for the repository. Copy `ggml-small-q8_0.bin` from a release (`Speak2Sheet_Data/StreamingAssets/models`) into `Speak2Sheet/Assets/StreamingAssets/models`
+2. The speech model is too large for the repository. Download `cohere-transcribe-2.0-nano-Q4_K_M.gguf` from [Hugging Face](https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf) into `Speak2Sheet/Assets/StreamingAssets/models`
 3. Run the tests from **Window → General → Test Runner → EditMode**
 
 ---
@@ -145,13 +148,16 @@ The application is built with a modular design.
 ### Core Modules
 
 - **Core** (`Assets/script/Core`)  
-  The logic without Unity: reading and writing workbooks, undo, header detection, spoken numbers and student matching. Covered by automated tests.
+  The logic without Unity: reading and writing workbooks, undo, header detection, spoken numbers and student matching. Covered by automated tests. `SpeechEngine` runs the speech model.
 
 - **ExcelLoader**  
-  Shows the workbook as a grid and connects it to the interface.
+  Opens and saves the workbook and connects it to the interface.
 
 - **SpeechToTextManager**  
-  Handles microphone recording, runs Whisper and turns the transcript into a student or a grade.
+  Handles microphone recording, runs the speech model and turns the transcript into a student or a grade.
+
+- **UI** (`Assets/script/UI`)  
+  The parts of the interface: the table (`GradeTable`), the green panel (`VoicePanel`), settings, colours and the file picker.
 
 - **ColumnSettingsUIManager**  
   Manages dropdowns/toggles for choosing ID/Name/Grade columns.
@@ -169,7 +175,7 @@ The application is built with a modular design.
 - Levenshtein distance for approximate name/ID matching  
 - Phonetic matching, so Greek names are also found from Latin spellings  
 - Dynamic thresholding for fuzzy search  
-- Grid-building with prefabs  
+- Row recycling, so only the visible rows of the table exist  
 
 ---
 
@@ -195,6 +201,8 @@ https://ir.lib.uth.gr/xmlui/bitstream/handle/11615/86513/32043.pdf?sequence=4
 ## 📜 License
 
 Released under the **MIT License**.
+
+Included third-party work: transcribe.cpp and ggml (MIT), Cohere Transcribe 2.0 Nano (Apache 2.0), the Inter typeface (SIL Open Font License 1.1).
 
 ---
 

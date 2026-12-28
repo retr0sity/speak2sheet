@@ -23,20 +23,8 @@ MonoBehaviour:
     m_Key: ID_OpenExcel
     m_Metadata:
       m_Items: []
-  - m_Id: 109169092358144
-    m_Key: ID_Recording
-    m_Metadata:
-      m_Items: []
   - m_Id: 109745033211904
     m_Key: ID_Settings
-    m_Metadata:
-      m_Items: []
-  - m_Id: 109849597210624
-    m_Key: ID_Back
-    m_Metadata:
-      m_Items: []
-  - m_Id: 109945592246272
-    m_Key: ID_Toggle
     m_Metadata:
       m_Items: []
   - m_Id: 409071789830144
@@ -67,10 +55,6 @@ MonoBehaviour:
     m_Key: ID_ColumnChange
     m_Metadata:
       m_Items: []
-  - m_Id: 1493152601112576
-    m_Key: ID_ChangeModel
-    m_Metadata:
-      m_Items: []
   - m_Id: 1493358881177600
     m_Key: ID_Curr_Model
     m_Metadata:
@@ -81,6 +65,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 203251470277570560
     m_Key: speech_language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203283845552304128
+    m_Key: empty_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203283845669744640
+    m_Key: empty_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203283845678133248
+    m_Key: empty_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 203283845757825024
+    m_Key: space_hint
     m_Metadata:
       m_Items: []
   m_Metadata:
