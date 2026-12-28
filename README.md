@@ -130,26 +130,13 @@ The release includes `cohere-transcribe-2.0-nano-Q4_K_M.gguf` (335 MB). Other mo
 
 ### Modules
 
-- **Core** (`Assets/script/Core`)
-  The logic without Unity: reading and writing workbooks, undo, header detection, spoken numbers, student matching, cutting the microphone signal into utterances (`SpeechSegmenter`) and following the conversation (`GradingDialogue`). Covered by automated tests. `SpeechEngine` runs the speech model.
-
-- **ExcelLoader**
-  Opens and saves the workbook and connects it to the interface.
-
-- **SpeechToTextManager**
-  Listens to the microphone, runs the speech model and carries out what was said.
-
-- **UI** (`Assets/script/UI`)
-  The parts of the interface: the table (`GradeTable`), the green panel (`VoicePanel`), settings, colours and the file picker.
-
-- **ColumnSettingsUIManager**
-  Manages dropdowns/toggles for choosing ID/Name/Grade columns.
-
-- **AutoSaveController**
-  Triggers automatic saving after grid modifications.
-
-- **LanguageToggle**
-  Switches between English and Greek through Unity Localization.
+- **Core** (`Assets/script/Core`): The logic without Unity: reading and writing workbooks, undo, header detection, spoken numbers, student matching, cutting the microphone signal into utterances (`SpeechSegmenter`) and following the conversation (`GradingDialogue`). Covered by automated tests. `SpeechEngine` runs the speech model.
+- **ExcelLoader**: Opens and saves the workbook and connects it to the interface.
+- **SpeechToTextManager**: Listens to the microphone, runs the speech model and carries out what was said.
+- **UI** (`Assets/script/UI`): The parts of the interface: the table (`GradeTable`), the green panel (`VoicePanel`), settings, colours and the file picker.
+- **ColumnSettingsUIManager**: Manages dropdowns/toggles for choosing ID/Name/Grade columns.
+- **AutoSaveController**: Triggers automatic saving after grid modifications.
+- **LanguageToggle**: Switches between English and Greek through Unity Localization.
 
 ### Algorithms
 
