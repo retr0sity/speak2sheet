@@ -71,7 +71,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 5007725850624
-    m_Localized: 'Transcription failed: {0}'
+    m_Localized: "Speech recognition failed. Try another model in Settings"
     m_Metadata:
       m_Items: []
   - m_Id: 5155818336256
@@ -100,6 +100,26 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 5331224129541
     m_Localized: "Check the columns in Settings (ID: {0}, name: {1}, grade: {2})"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129542
+    m_Localized: "Saved"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129543
+    m_Localized: "Open an Excel file first"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129544
+    m_Localized: "No speech model. Choose one in Settings"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129545
+    m_Localized: "This is not a readable Excel file"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129546
+    m_Localized: "Speech recognition is missing. Reinstall the app"
     m_Metadata:
       m_Items: []
   references:
