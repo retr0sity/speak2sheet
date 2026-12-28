@@ -67,6 +67,7 @@ public class SpeechToTextManager : MonoBehaviour
     private string modelBinPath;
 
     private bool isRecording;
+    private float recordingStarted;
     private AudioClip clip;
     private CancellationTokenSource cts;
     private Mode currentMode = Mode.SelectingEntry;
@@ -109,6 +110,10 @@ public class SpeechToTextManager : MonoBehaviour
     
     private void Update()
     {
+        // Unity stops the microphone at the limit by itself; without this the recording would be lost.
+        if (isRecording && Time.realtimeSinceStartup - recordingStarted >= maxDurationSec)
+            StopRecording();
+
         if (Input.GetKeyDown(KeyCode.Space) && !FileBrowser.IsOpen && !IsTyping())
         {
             OnRecordButtonClicked();
@@ -255,12 +260,23 @@ public class SpeechToTextManager : MonoBehaviour
 
     private void StartRecording()
     {
+        string problem = !excelLoader.IsLoaded ? "no_file"
+            : string.IsNullOrEmpty(whisperExePath) ? "whisper_missing"
+            : !File.Exists(modelBinPath) ? "model_missing"
+            : null;
+        if (problem != null)
+        {
+            ShowError(problem);
+            return;
+        }
+
         if (Microphone.devices.Length == 0)
         {
             ShowError("mic_missing");
             return;
         }
         clip = Microphone.Start(null, false, maxDurationSec, sampleRate);
+        recordingStarted = Time.realtimeSinceStartup;
         isRecording = true;
         UpdateUI();
     }
@@ -271,7 +287,8 @@ public class SpeechToTextManager : MonoBehaviour
         isRecording = false;
         UpdateUI();
 
-        int pos = Microphone.GetPosition(null);
+        // The position is 0 again once Unity has stopped at the limit; the clip is full then.
+        int pos = Microphone.IsRecording(null) ? Microphone.GetPosition(null) : clip.samples;
         Microphone.End(null);
 
         if (pos <= 0)
@@ -375,7 +392,8 @@ public class SpeechToTextManager : MonoBehaviour
     }
     catch (Exception e)
     {
-        ShowError("transcription_failed", e.Message);
+        Debug.LogException(e);
+        ShowError("transcription_failed");
         currentStatusKey = "Idle";
     }
     finally

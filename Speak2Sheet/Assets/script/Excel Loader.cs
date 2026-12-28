@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System;
+using System.IO;
 using SimpleFileBrowser;
 using System.Collections.Generic;
 using System.Linq;
@@ -138,28 +139,32 @@ public class ExcelLoader : MonoBehaviour
 
     private void OnSaveButtonClicked()
     {
+        if (TrySave()) Noticed?.Invoke("saved", new object[0]);
+    }
+
+    private bool TrySave()
+    {
         if (gradebook == null)
         {
-            Debug.LogError("No file loaded to save!");
-            return;
+            Failed?.Invoke("no_file", null);
+            return false;
         }
 
         try
         {
             gradebook.Save();
-            Debug.Log("Excel file saved to disk.");
+            return true;
         }
         catch (Exception ex)
         {
             Debug.LogError($"Failed to save Excel file: {ex.Message}");
             Failed?.Invoke("save_failed", null);
+            return false;
         }
     }
 
-    public void SaveFile()
-    {
-        OnSaveButtonClicked();
-    }
+    /// <summary>Saves without reporting success, for auto-save.</summary>
+    public void SaveFile() => TrySave();
 
 
 
@@ -180,7 +185,7 @@ public class ExcelLoader : MonoBehaviour
         catch (Exception ex)
         {
             Debug.LogError($"Failed to load Excel file: {ex.Message}");
-            Failed?.Invoke("load_failed", null);
+            Failed?.Invoke(ex is IOException ? "load_failed" : "load_invalid", null);
         }
     }
 
