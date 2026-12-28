@@ -14,7 +14,7 @@ namespace Speak2Sheet.Tests
             string path = xlsx ? FilePath : CreateFile("old.xls", new HSSFWorkbook());
             var book = Gradebook.Load(path);
             foreach (int row in new[] { Ungraded, NumericGrade, TextGrade, Average })
-                book.Edit(row, GradeColumn, "9");
+                book.Edit(row, GradeColumn, "9", true);
             book.Save();
             Assert.AreEqual(9.0, ReadCell(path, Average, GradeColumn).NumericCellValue);
 
@@ -35,8 +35,8 @@ namespace Speak2Sheet.Tests
         {
             var book = Gradebook.Load(FilePath);
             Assert.IsFalse(book.CanUndo);
-            book.Edit(Ungraded, GradeColumn, "5");
-            book.Edit(Ungraded, GradeColumn, "8");
+            book.Edit(Ungraded, GradeColumn, "5", true);
+            book.Edit(Ungraded, GradeColumn, "8", true);
 
             Assert.IsTrue(book.Undo());
             Assert.AreEqual("5", book.GetText(Ungraded, GradeColumn));
@@ -48,7 +48,7 @@ namespace Speak2Sheet.Tests
         [Test]
         public void HistoryStaysWithItsFile()
         {
-            Gradebook.Load(FilePath).Edit(Ungraded, GradeColumn, "9");
+            Gradebook.Load(FilePath).Edit(Ungraded, GradeColumn, "9", true);
             var other = Gradebook.Load(CreateFile("other.xlsx", new XSSFWorkbook()));
             Assert.IsFalse(other.CanUndo);
         }

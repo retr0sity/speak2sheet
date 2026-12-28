@@ -5,11 +5,14 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using ExcelDataReader;
 using NPOI.SS.UserModel;
 
 namespace Speak2Sheet
 {
+    public enum EditOutcome { Rejected, Unchanged, Applied }
+
     /// <summary>
     /// One open Excel file: its first worksheet, the edits made to it, and how it is saved.
     /// Undo history belongs to the file, so it can never leak into another one.
@@ -78,11 +81,29 @@ namespace Speak2Sheet
         public List<string> GetColumn(int column, int startRow)
             => Enumerable.Range(startRow, Math.Max(0, RowCount - startRow)).Select(r => GetText(r, column)).ToList();
 
-        public void Edit(int row, int column, string text)
+        /// <summary>
+        /// Writes user input to a cell. In the grade column, anything containing digits must be a
+        /// valid grade. Elsewhere, input only becomes a number if that cannot change what was typed.
+        /// </summary>
+        public EditOutcome Edit(int row, int column, string text, bool isGrade)
         {
+            if (row < 0 || row >= RowCount || column < 0) return EditOutcome.Rejected;
+            text = (text ?? "").Trim();
+            if (text == GetText(row, column)) return EditOutcome.Unchanged;
+
             var sheetRow = sheet.GetRow(row) ?? sheet.CreateRow(row);
-            object value = double.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out double number)
-                ? (object)number : text;
+            var cell = sheetRow.GetCell(column);
+
+            object value;
+            if (text.Length == 0) value = DBNull.Value;
+            else if (isGrade)
+            {
+                if (Grade.TryParse(text, out decimal grade)) value = (double)grade;
+                else if (text.Any(char.IsDigit)) return EditOutcome.Rejected;
+                else value = text;
+            }
+            else if (cell?.CellType != CellType.String && TryParsePlainNumber(text, out double number)) value = number;
+            else value = text;
 
             while (table.Columns.Count <= column) table.Columns.Add(null, typeof(object));
 
@@ -90,6 +111,7 @@ namespace Speak2Sheet
             WriteCell(sheetRow, column, value);
             table.Rows[row][column] = value;
             sheet.ForceFormulaRecalculation = true; // averages etc. must not keep their old results
+            return EditOutcome.Applied;
         }
 
         /// <summary>Reverts the latest edit, including the cell's original type.</summary>
@@ -110,6 +132,14 @@ namespace Speak2Sheet
 
         private bool Contains(int row, int column)
             => row >= 0 && row < RowCount && column >= 0 && column < ColumnCount;
+
+        private static bool TryParsePlainNumber(string text, out double number)
+        {
+            number = 0;
+            // No leading zeros (IDs), no thousands separators, nothing beyond double precision.
+            return Regex.IsMatch(text, @"^-?(0|[1-9][0-9]{0,11})([.,][0-9]{1,2})?$")
+                && double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out number);
+        }
 
         private static void WriteCell(IRow row, int column, object value)
         {
