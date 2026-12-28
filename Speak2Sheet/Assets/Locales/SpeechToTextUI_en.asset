@@ -90,6 +90,10 @@ MonoBehaviour:
     m_Localized: "Not saved. Is the file open in Excel? ({0})"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129539
+    m_Localized: "Could not open the file: {0}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

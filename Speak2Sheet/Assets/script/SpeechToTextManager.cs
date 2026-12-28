@@ -92,6 +92,7 @@ public class SpeechToTextManager : MonoBehaviour
         // wire up the user-override button
         selectModelButton.onClick.AddListener(OnSelectModelClicked);
         excelLoader.Failed += ShowError;
+        excelLoader.Loaded += OnGradebookLoaded;
     }
     
     private void Update()
@@ -100,6 +101,17 @@ public class SpeechToTextManager : MonoBehaviour
         {
             OnRecordButtonClicked();
         }
+    }
+
+    // A student picked in the previous file must not receive a grade in this one.
+    private void OnGradebookLoaded()
+    {
+        cts?.Cancel();
+        currentMode = Mode.SelectingEntry;
+        selectedRowIndex = -1;
+        foreach (Transform child in resultsContent)
+            Destroy(child.gameObject);
+        resultsPanel.SetActive(false);
     }
 
     private void OnSelectStringChanged(string localized)
@@ -581,7 +593,11 @@ public class SpeechToTextManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (excelLoader != null) excelLoader.Failed -= ShowError;
+        if (excelLoader != null)
+        {
+            excelLoader.Failed -= ShowError;
+            excelLoader.Loaded -= OnGradebookLoaded;
+        }
         LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         transcribingMessage.StringChanged -= value => statusText.text = value;
         selectMessage.StringChanged -= OnSelectStringChanged;
