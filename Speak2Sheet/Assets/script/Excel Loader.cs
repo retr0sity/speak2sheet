@@ -12,10 +12,9 @@ using NPOI.HSSF.UserModel;
 using NPOI.XSSF.UserModel;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
-using Org.BouncyCastle.Security;
 using System.Text;
 using System.Globalization;
+using Speak2Sheet;
 
 
 
@@ -304,59 +303,19 @@ private string ColumnIndexToLetter(int columnIndex)
 }
 
 
-    public int FindRowById(string id)
+    public List<int> FindRowsByName(string query)
+        => StudentMatcher.FindByName(GetColumn(nameColumnIndex), query).Select(i => i + startRowIndex).ToList();
+
+    public List<int> FindRowsById(string query)
+        => StudentMatcher.FindById(GetColumn(idColumnIndex), query).Select(i => i + startRowIndex).ToList();
+
+    private List<string> GetColumn(int columnIndex)
     {
-        if (currentTable == null)
-            return -1;
-        for (int i = startRowIndex; i < currentTable.Rows.Count; i++)
-        {
-            var cellValue = currentTable.Rows[i][idColumnIndex]?.ToString() ?? string.Empty;
-            if (cellValue.EndsWith(id, StringComparison.Ordinal))
-                return i;
-        }
-        return -1;
+        var values = new List<string>();
+        for (int r = startRowIndex; currentTable != null && r < currentTable.Rows.Count; r++)
+            values.Add(GetCellValue(r, columnIndex));
+        return values;
     }
-
-    public List<int> FindRowsBySurname(string fragment)
-{
-    var results = new List<int>();
-    var fuzzy   = new List<(int row,int dist)>();
-    if (currentTable == null) return results;
-
-    // 1) normalize the search term
-    string cleanFrag = CleanString(fragment);
-    // 2) pick a max edit distance
-    int dynamicMax = Math.Min(6, Math.Max(1, (int)Math.Ceiling(cleanFrag.Length * 0.5)));
-
-    for (int i = startRowIndex; i < currentTable.Rows.Count; i++)
-    {
-        // pull out just the first word (surname)
-        var raw = currentTable.Rows[i][nameColumnIndex]?.ToString() ?? "";
-        var surname = raw.Split(new[]{' '}, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
-        string cell = CleanString(surname);
-
-        // substring match?
-        if (cell.Contains(cleanFrag))
-        {
-            results.Add(i);
-        }
-        else
-        {
-            // otherwise compute edit distance
-            int d = ComputeLevenshteinDistance(cell, cleanFrag);
-            if (d <= dynamicMax)
-                fuzzy.Add((i,d));
-        }
-    }
-
-    // 3) tack on fuzzy matches in order of closeness
-    foreach (var f in fuzzy.OrderBy(x => x.dist))
-        results.Add(f.row);
-
-    return results;
-}
-
-
 
     /// <summary>
     /// Retrieves the grade value for a given table row, using the configured grade column.
@@ -421,148 +380,6 @@ private string ColumnIndexToLetter(int columnIndex)
     {
         openExcelButton.onClick.RemoveListener(ShowFileDialog);
     }
-
-    /// <summary>
-    /// Returns zero-based sheet row indices whose Column0 text contains or ends with partialId.
-    /// </summary>
-    // 1) Single-arg overload, uses the configured field:
-public List<int> FindRowsByPartialId(string fragment)
-    => FindRowsByPartialId(fragment, idColumnIndex);
-
-    // 2) The real implementation (no default!):
-    public List<int> FindRowsByPartialId(string partialId, int idColumnIndex)
-    {
-        var matches = new List<int>();
-        if (currentTable == null) return matches;
-
-        for (int i = startRowIndex; i < currentTable.Rows.Count; i++)
-        {
-            var cell = currentTable.Rows[i][idColumnIndex]?.ToString() ?? "";
-            if (cell.Contains(partialId) || cell.EndsWith(partialId, StringComparison.Ordinal))
-                matches.Add(i);
-        }
-        return matches;
-    }
-
-    /// <summary>
-/// Returns zero-based sheet row indices whose ID (digits only) is within a small
-/// Levenshtein distance of the spoken query—great for catching missing leading zeros.
-/// </summary>
-/// <summary>
-/// Fuzzy search numeric IDs: returns rows whose ID string (digits only) is within
-/// a small Levenshtein distance of the query.
-/// </summary>
-public List<int> FindRowsByFuzzyId(string idQuery, int idColumn = -1)
-{
-    if (idColumn < 0) idColumn = idColumnIndex;
-
-    var results = new List<(int row, int dist)>();
-    if (currentTable == null) return new List<int>();
-
-    // clean query down to digits only
-    string q = Regex.Replace(idQuery, @"\D", "");
-    if (q.Length == 0) return new List<int>();
-
-    for (int i = startRowIndex; i < currentTable.Rows.Count; i++)
-    {
-        // get the cell digits
-        string cell = Regex.Replace(currentTable.Rows[i][idColumn]?.ToString() ?? "", @"\D", "");
-        if (cell.Length == 0) continue;
-
-        int d = ComputeLevenshteinDistance(cell, q);
-        // Choose a threshold that’s generous: up to the length of the query,
-        // or up to half the cell length, whichever is larger
-        int thresh = Math.Max(q.Length, cell.Length / 2);
-        if (d <= thresh)
-            results.Add((i, d));
-    }
-
-    // sort by closest distance first
-    return results
-           .OrderBy(p => p.dist)
-           .Select(p => p.row)
-           .ToList();
-}
-
-
-
-    /// <summary>
-    /// Returns zero-based sheet row indices whose Column1 contains the given name fragment.
-    /// </summary>
-    /// <summary>
-    /// Fallback to use the configured nameColumnIndex.
-    /// </summary>
-    public List<int> FindRowsByPartialName(string fragment)
-        => FindRowsByPartialName(fragment, nameColumnIndex);
-
-/// <summary>
-/// Full fuzzy‐search implementation, with an explicit column index.
-/// </summary>
-public List<int> FindRowsByPartialName(string nameFragment, int nameColumnIndex)
-{
-    var results = new List<int>();
-    var fuzzy   = new List<(int row, int dist)>();
-    if (currentTable == null) return results;
-
-    // 1) Normalize the fragment
-    string cleanFrag = CleanString(nameFragment);
-
-    // 2) Dynamically pick a max distance:
-    int dynamicMax = Math.Min(6, Math.Max(1, (int)Math.Ceiling(cleanFrag.Length * 0.5)));
-
-    for (int i = startRowIndex; i < currentTable.Rows.Count; i++)
-    {
-        string raw  = currentTable.Rows[i][nameColumnIndex]?.ToString() ?? "";
-        string cell = CleanString(raw);
-
-        if (cell.Contains(cleanFrag))
-            results.Add(i);
-        else
-        {
-            int d = ComputeLevenshteinDistance(cell, cleanFrag);
-            if (d <= dynamicMax) fuzzy.Add((i, d));
-        }
-    }
-
-    // 3) Append fuzzy matches sorted by closeness
-    foreach (var pair in fuzzy.OrderBy(x => x.dist))
-        results.Add(pair.row);
-
-    return results;
-}
-
-
-    private static string CleanString(string input)
-    {
-        // uppercase, strip punctuation, collapse spaces
-        var s = Regex.Replace(input.ToUpperInvariant(), @"[^\p{L}\p{N}\s]+", "");
-        return Regex.Replace(s, @"\s+", " ").Trim();
-    }
-
-    private static int ComputeLevenshteinDistance(string s, string t)
-    {
-        int n = s.Length, m = t.Length;
-        if (n == 0) return m;
-        if (m == 0) return n;
-
-        var d = new int[n + 1, m + 1];
-        for (int i = 0; i <= n; i++) d[i, 0] = i;
-        for (int j = 0; j <= m; j++) d[0, j] = j;
-
-        for (int i = 1; i <= n; i++)
-            for (int j = 1; j <= m; j++)
-            {
-                int cost = (s[i - 1] == t[j - 1]) ? 0 : 1;
-                d[i, j] = new[] {
-            d[i - 1, j] + 1,
-            d[i, j - 1] + 1,
-            d[i - 1, j - 1] + cost
-        }.Min();
-            }
-
-        return d[n, m];
-    }
-
 
     /// <summary>
     /// Helper to read any cell's current string.

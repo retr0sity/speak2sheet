@@ -423,19 +423,9 @@ public class SpeechToTextManager : MonoBehaviour
         List<int> matches;
 
         if (!string.IsNullOrEmpty(idQuery))
-        {
-            // exact/partial
-            matches = excelLoader.FindRowsByPartialId(idQuery);
-            // if none, use fuzzy with our looser threshold
-            if (matches.Count == 0)
-                matches = excelLoader.FindRowsByFuzzyId(idQuery);
-        }
+            matches = excelLoader.FindRowsById(idQuery);
         else
-        {
-            // name lookup…
-            matches = excelLoader.FindRowsBySurname(clean);
-            // if none, use fuzzy with our looser threshold
-        }
+            matches = excelLoader.FindRowsByName(clean);
 
 
 
