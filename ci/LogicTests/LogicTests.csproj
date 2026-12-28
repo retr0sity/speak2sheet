@@ -1,0 +1,18 @@
+<!-- Runs the tests in Assets/Tests without Unity: they only cover code that does not use the engine. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9</LangVersion>
+    <NoWarn>MSB3277;CS1701;CS1702</NoWarn>
+    <Unity>$(MSBuildThisFileDirectory)../../Speak2Sheet/Assets/</Unity>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Unity)script/Core/*.cs" />
+    <Compile Include="$(Unity)Tests/Editor/*.cs" />
+    <Reference Include="$(Unity)Packages/*/lib/*/*.dll" Exclude="$(Unity)Packages/System.*/**" />
+    <Reference Include="$(Unity)Plugins/ExcelDataReader*.dll" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>
