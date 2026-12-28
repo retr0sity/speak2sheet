@@ -98,15 +98,35 @@ namespace Speak2Sheet.Tests
         [TestCase("Βάλε του επτά")]
         [TestCase("Καραγιάννη επτά")]
         [TestCase("Βασιλική, 7")]
+        [TestCase("Βάλε επτά, παρακαλώ.")]
+        [TestCase("Give her a seven please")]
+        [TestCase("Εντάξει, επτά")]
         public void OtherWordsAroundAGradeDoNotMatter(string transcript)
         {
             Say("Καραγιάννη");
             Expect(transcript, ReplyKind.Graded, 2, 7);
         }
 
+        [TestCase("ένα")]
+        [TestCase("One.")]
+        [TestCase("Βάλε της ένα")]
+        [TestCase("give her a one")]
+        [TestCase("Καραγιάννη ένα")]
+        public void AOneCanStillBeGiven(string transcript)
+        {
+            Say("Καραγιάννη");
+            Expect(transcript, ReplyKind.Graded, 2, 1);
+        }
+
         [TestCase("τι ώρα είναι")]
         [TestCase("πέντε ή έξι")]
         [TestCase("δώδεκα")]
+        [TestCase("περίμενε ένα λεπτό")]
+        [TestCase("έχω δύο παιδιά εδώ")]
+        [TestCase("wait one second")]
+        [TestCase("not that one")]
+        [TestCase("this one")]
+        [TestCase("άλλο ένα")]
         public void AnUnclearGradeIsNotWritten(string transcript)
         {
             Say("Καραγιάννη");

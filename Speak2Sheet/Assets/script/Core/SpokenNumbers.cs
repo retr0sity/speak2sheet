@@ -105,6 +105,32 @@ namespace Speak2Sheet
         private static readonly HashSet<string> Fillers = new HashSet<string>
             { "ΜΕ", "ΒΑΘΜΟΣ", "ΒΑΘΜΟ", "ΠΑΙΡΝΕΙ", "ΠΗΡΕ", "ΕΧΕΙ", "GRADE", "GETS", "GOT", "WITH", "HAS", "A" };
 
+        // Said around a grade when talking to the app: "βάλε του επτά, παρακαλώ"
+        private static readonly HashSet<string> Requests = new HashSet<string>
+        {
+            "ΒΑΛΕ", "ΒΑΛΤΕ", "ΔΩΣΕ", "ΓΡΑΨΕ", "ΤΟΥ", "ΤΗΣ", "ΤΟ", "ΤΟΝ", "ΤΗΝ", "ΕΝΑ", "ΕΙΝΑΙ", "ΛΟΙΠΟΝ", "ΕΝΤΑΞΕΙ",
+            "GIVE", "PUT", "WRITE", "HIM", "HER", "THEM", "IT", "IS", "THE", "AN", "OK", "OKAY"
+        };
+        private static readonly HashSet<string> Thanks = new HashSet<string> { "ΠΑΡΑΚΑΛΩ", "ΕΥΧΑΡΙΣΤΩ", "PLEASE", "THANKS", "THANK", "YOU" };
+
+        /// <summary>
+        /// Reads the grade in a whole sentence. It has to come last, or else "wait two minutes" would be a 2. "Ένα" and
+        /// "one" are ordinary words too ("this one"), so they only count next to words that belong to a grade.
+        /// </summary>
+        public static bool TryParseGradeInSentence(string transcript, out decimal grade)
+        {
+            if (TryParseOnlyGrade(transcript, out grade)) return true;
+
+            var words = (transcript ?? "").Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries).ToList();
+            while (words.Count > 0 && Thanks.Contains(Bare(words.Last()))) words.RemoveAt(words.Count - 1);
+            string sentence = string.Join(" ", words);
+            if (TryParseOnlyGrade(sentence, out grade)) return true;
+            if (!TrySplitGrade(sentence, out string before, out grade)) return false;
+            return grade != 1 || before.Split(' ').Select(Bare).All(word => Requests.Contains(word) || Fillers.Contains(word));
+        }
+
+        private static string Bare(string word) => TextNormalizer.Normalize(word).Trim('.', ',', ':', '!', ';');
+
         /// <summary>Takes a grade off the end: "Παπαδόπουλος επτά και μισό" => "Παπαδόπουλος" and 7.5. Numbers before it would be an ID, whose last digit is no grade.</summary>
         public static bool TrySplitGrade(string transcript, out string before, out decimal grade)
         {
@@ -114,7 +140,7 @@ namespace Speak2Sheet
                 if (!TryParseOnlyGrade(string.Join(" ", words.Skip(i)), out grade)) continue;
                 if (ExtractIdDigits(string.Join(" ", words.Take(i))) != "") break;
                 var rest = words.Take(i).ToList();
-                while (rest.Count > 1 && Fillers.Contains(TextNormalizer.Normalize(rest.Last()).Trim('.', ',', ':'))) rest.RemoveAt(rest.Count - 1);
+                while (rest.Count > 1 && Fillers.Contains(Bare(rest.Last()))) rest.RemoveAt(rest.Count - 1);
                 before = string.Join(" ", rest);
                 return true;
             }

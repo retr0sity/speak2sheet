@@ -132,8 +132,9 @@ namespace Speak2Sheet
             if (Student >= 0 && (found.Close.Count == 0 || found.Close.Contains(Student)))
             {
                 // Not about somebody else, so it was meant as the grade: "βάλε του επτά"
-                return SpokenNumbers.TryParseGrade(text, out decimal value)
-                    ? Write(Student, value)
+                bool named = grade.HasValue && found.Close.Contains(Student); // "Καραγιάννη ένα"
+                return named || SpokenNumbers.TryParseGradeInSentence(text, out alone)
+                    ? Write(Student, named ? grade.Value : alone)
                     : new Reply { Kind = ReplyKind.NoGrade, Heard = text };
             }
 
