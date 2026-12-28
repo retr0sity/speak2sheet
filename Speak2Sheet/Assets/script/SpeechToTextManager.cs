@@ -290,6 +290,12 @@ public class SpeechToTextManager : MonoBehaviour
             }
         }
 
+        if (!SpeechDetector.HasSpeech(mono, sampleRate))
+        {
+            ShowError("no_audio");
+            return;
+        }
+
         string wavPath = Path.Combine(Application.persistentDataPath, "recording.wav");
         statusText.text = L("saving");
         Task.Run(() => WriteWavFile(wavPath, mono, 1, sampleRate))
