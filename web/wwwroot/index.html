@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The browser itself makes sure that the page can only talk to its own server and to the speech model's -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: https://huggingface.co https://*.huggingface.co https://*.hf.co; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Enter grades into an Excel file by voice, in Greek or English. Nothing you say leaves your computer.">
+  <title>Speak2Sheet</title>
+  <link rel="icon" href="images/logo-32.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <img class="logo" src="images/logo-128.png" alt="">
+    <h1>Speak2Sheet</h1>
+    <div class="file"><strong id="fileName"></strong><span id="summary"></span></div>
+    <button id="open" class="button"><i class="icon folder"></i><span data-text="ID_OpenExcel"></span></button>
+    <button id="undo" class="button" disabled><i class="icon undo"></i><span data-text="ID_Undo"></span></button>
+    <button id="save" class="button main" disabled><i class="icon save"></i><span data-text="ID_save"></span></button>
+    <button id="settingsButton" class="button square" data-label="ID_Settings"><i class="icon settings"></i></button>
+  </header>
+
+  <main>
+    <section class="card">
+      <div id="empty" class="empty">
+        <div class="badge"><i class="icon sheet"></i></div>
+        <h2 data-text="empty_title"></h2>
+        <p data-text="empty_text"></p>
+        <button id="openFirst" class="button main" data-text="empty_open"></button>
+        <button id="continue" class="button" hidden><span data-text="continue_last"></span> <b id="lastName"></b></button>
+      </div>
+      <div id="tableBox" class="table" hidden><table><thead></thead><tbody></tbody></table></div>
+    </section>
+
+    <section class="voice">
+      <div class="steps"><i></i><i></i></div>
+      <h2 id="prompt" data-text="loading_page"></h2>
+      <p id="hint"></p>
+      <button id="record" class="record" data-label="record"><span class="level"></span><span class="spinner"></span><i class="icon microphone"></i></button>
+      <p id="status" role="status"></p>
+      <ol id="results"></ol>
+      <div id="tips">
+        <h3 data-text="tips_title"></h3>
+        <dl>
+          <dt data-text="tip_both"></dt><dd data-text="tip_both_meaning"></dd>
+          <dt data-text="tip_next"></dt><dd data-text="tip_next_meaning"></dd>
+          <dt data-text="tip_undo"></dt><dd data-text="tip_undo_meaning"></dd>
+          <dt data-text="tip_cancel"></dt><dd data-text="tip_cancel_meaning"></dd>
+          <dt data-text="tip_stop"></dt><dd data-text="tip_stop_meaning"></dd>
+        </dl>
+      </div>
+      <footer><span class="keys" data-text="space_hint"></span><span data-text="privacy"></span></footer>
+    </section>
+  </main>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <h2><span data-text="ID_Settings"></span><button class="button square" data-label="close"><i class="icon close"></i></button></h2>
+      <fieldset><legend data-text="ID_TEXT_Toggle_Lang"></legend>
+        <label><input type="radio" name="language" value="el"><span>Ελληνικά</span></label><label><input type="radio" name="language" value="en"><span>English</span></label></fieldset>
+      <fieldset><legend data-text="speech_language"></legend>
+        <label><input type="radio" name="speech" value="el"><span>Ελληνικά</span></label><label><input type="radio" name="speech" value="en"><span>English</span></label></fieldset>
+      <fieldset><legend data-text="appearance"></legend>
+        <label><input type="radio" name="look" value="auto"><span data-text="look_auto"></span></label><label><input type="radio" name="look" value="light"><span data-text="look_light"></span></label><label><input type="radio" name="look" value="dark"><span data-text="look_dark"></span></label></fieldset>
+      <hr>
+      <label class="row"><span data-text="hands_free"></span><input type="checkbox" name="handsFree"></label>
+      <label class="row"><span data-text="sounds"></span><input type="checkbox" name="sounds"></label>
+      <div id="columns" class="columns">
+        <label><span data-text="ID_Column"></span><select name="id"></select></label>
+        <label><span data-text="ID_Names"></span><select name="name"></select></label>
+        <label><span data-text="ID_Grades"></span><select name="grade"></select></label>
+      </div>
+      <hr>
+      <label class="row" id="autoSaveRow"><span data-text="ID_Autosave"></span><input type="checkbox" name="autoSave"></label>
+      <p id="noDirectSave" data-text="no_direct_save" hidden></p>
+      <div class="row" id="originalRow" hidden><span data-text="original"></span><button type="button" id="original" class="button" data-text="original_get"></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="unsaved">
+    <form method="dialog">
+      <h2 data-text="unsaved_title"></h2>
+      <p data-text="unsaved_text"></p>
+      <div class="choices"><button value="cancel" class="button" data-text="unsaved_cancel"></button><button value="discard" class="button" data-text="unsaved_discard"></button><button value="save" class="button main" data-text="unsaved_save"></button></div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "page_title": { "en": "Speak2Sheet – grade with your voice", "el": "Speak2Sheet – βαθμολόγησε με τη φωνή σου" },
+  "loading_page": { "en": "Loading...", "el": "Φόρτωση..." },
+  "page_failed": { "en": "This page could not start. Please use a current version of Chrome, Edge, Firefox or Safari.", "el": "Η σελίδα δεν μπόρεσε να ξεκινήσει. Χρησιμοποίησε μια πρόσφατη έκδοση του Chrome, του Edge, του Firefox ή του Safari." },
+  "privacy": { "en": "Your voice and your gradebook stay on this computer", "el": "Η φωνή και το βαθμολόγιό σου μένουν σε αυτόν τον υπολογιστή" },
+  "speech_needed": { "en": "Speech recognition has to be downloaded once ({0} MB). Click to start.", "el": "Η αναγνώριση ομιλίας κατεβαίνει μία φορά ({0} MB). Κάνε κλικ για να ξεκινήσει." },
+  "speech_loading": { "en": "Downloading speech recognition: {0} %", "el": "Λήψη αναγνώρισης ομιλίας: {0} %" },
+  "speech_starting": { "en": "Preparing speech recognition...", "el": "Προετοιμασία αναγνώρισης ομιλίας..." },
+  "speech_ready": { "en": "Speech recognition is ready", "el": "Η αναγνώριση ομιλίας είναι έτοιμη" },
+  "speech_unavailable": { "en": "Speech recognition could not be loaded. Check the internet connection and click to try again.", "el": "Η αναγνώριση ομιλίας δεν φορτώθηκε. Έλεγξε τη σύνδεση και κάνε κλικ για νέα προσπάθεια." },
+  "recognition_failed": { "en": "Speech recognition failed. Reload the page and try again.", "el": "Η αναγνώριση ομιλίας απέτυχε. Φόρτωσε ξανά τη σελίδα και ξαναπροσπάθησε." },
+  "mic_blocked": { "en": "The browser does not allow the microphone. Allow it next to the address bar.", "el": "Ο browser δεν επιτρέπει το μικρόφωνο. Επίτρεψέ το δίπλα στη γραμμή διευθύνσεων." },
+  "downloaded": { "en": "Downloaded as {0}", "el": "Κατέβηκε ως {0}" },
+  "no_direct_save": { "en": "This browser cannot save into the file itself. Save downloads a copy with your grades.", "el": "Αυτός ο browser δεν μπορεί να γράψει στο ίδιο το αρχείο. Η Αποθήκευση κατεβάζει αντίγραφο με τους βαθμούς." },
+  "other_version_kept": { "en": "Saved. The other version was downloaded as {0}", "el": "Αποθηκεύτηκε. Η άλλη έκδοση κατέβηκε ως {0}" },
+  "original": { "en": "The file as it was when opened", "el": "Το αρχείο όπως ήταν όταν άνοιξε" },
+  "original_get": { "en": "Download", "el": "Λήψη" },
+  "record": { "en": "Start or stop listening", "el": "Έναρξη ή τέλος ακρόασης" },
+  "close": { "en": "Close", "el": "Κλείσιμο" }
+}

@@ -11,6 +11,9 @@ This project was developed as part of my **Bachelor Thesis** in the Digital Syst
   <img alt="The app listening for a grade" src="docs/screenshot.png">
 </picture>
 
+
+> 🌐 **This branch also contains the website version**, which runs in the browser without an installation. See [web/README.md](web/README.md).
+
 ---
 
 ## 📌 Overview

@@ -1,0 +1,567 @@
+// The page: shows the gradebook, listens, and passes everything that needs thinking to the app's C# code (Session.cs).
+import { canWriteFiles, download, openHandle, pickFile, read, recall, remember, variant, write } from "./files.js";
+import { Microphone } from "./microphone.js";
+import { change, columnsFor, setColumnsFor, settings } from "./settings.js";
+import { Speech } from "./speech/speech.js";
+
+const $ = (id) => document.getElementById(id);
+const texts = await (await fetch("texts.json")).json();
+const text = (key, ...values) => texts[key][settings.language].replace(/\{(\d)\}/g, (_, i) => values[i]);
+$("prompt").textContent = text("loading_page");
+
+let session;
+try {
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("service-worker.js").catch(console.warn);
+  const { dotnet } = await import("./_framework/dotnet.js");
+  const { getAssemblyExports, getConfig } = await dotnet.create();
+  session = (await getAssemblyExports(getConfig().mainAssemblyName)).Session;
+} catch (e) {
+  $("prompt").textContent = text("page_failed");
+  throw e;
+}
+
+let file;  // { name, content, handle }: content is the original, handle is missing when only copies can be saved
+let book;  // what Session says about the gradebook
+let talk = { student: -1, studentName: "", choosing: false, candidates: [] };
+
+// --- Messages ---
+
+let status = { key: "idle", values: [], isError: false };
+
+function say(key, ...values) {
+  status = { key, values, isError: false };
+  showStatus();
+}
+
+function fail(key, ...values) {
+  status = { key, values, isError: true };
+  showStatus();
+  beep(0.07, 330, 247);
+}
+
+function showStatus(content = text(status.key, ...status.values)) {
+  $("status").textContent = content;
+  $("status").classList.toggle("error", status.isError);
+}
+
+/** Tells the user what to say next. */
+function showPrompt() {
+  const [prompt, hint, step] = !file ? [text("prompt_open"), text("hint_open"), 0]
+    : talk.student >= 0 ? [talk.studentName, text("hint_grade"), 2]
+    : talk.choosing ? [text("prompt_choose"), text("hint_choose"), 1]
+    : [text("prompt_student"), text("hint_student"), 1];
+  $("prompt").textContent = prompt;
+  $("hint").textContent = hint;
+  document.querySelectorAll(".steps i").forEach((bar, i) => bar.classList.toggle("done", i < step));
+
+  $("results").replaceChildren(...talk.candidates.map(({ student, name, id, grade }, i) => {
+    const button = document.createElement("button");
+    for (const [tag, content] of [["span", i + 1], ["b", name], ["small", id], ["em", grade]]) button.append(Object.assign(document.createElement(tag), { textContent: content }));
+    button.onclick = () => carry(JSON.parse(session.Pick(student)));
+    const item = document.createElement("li");
+    item.append(button);
+    return item;
+  }));
+  $("tips").hidden = talk.candidates.length > 0;
+  document.querySelectorAll("tr.selected").forEach((row) => row.classList.remove("selected"));
+  if (talk.student >= 0) showRow(talk.student, "selected");
+}
+
+function showTexts() {
+  document.documentElement.lang = settings.language;
+  document.title = text("page_title");
+  for (const element of document.querySelectorAll("[data-text]")) if (element.id !== "prompt") element.textContent = text(element.dataset.text);
+  for (const element of document.querySelectorAll("[data-label]")) element.title = element.ariaLabel = text(element.dataset.label);
+  showPrompt();
+  showStatus();
+  showSummary();
+}
+
+// Short tones, so that somebody looking at the exam paper knows what happened
+let tones;
+function beep(seconds, ...frequencies) {
+  if (!settings.sounds) return;
+  tones ??= new AudioContext();
+  frequencies.forEach((frequency, i) => {
+    const tone = new OscillatorNode(tones, { frequency }), volume = new GainNode(tones, { gain: 0 });
+    const start = tones.currentTime + i * seconds;
+    volume.gain.setValueCurveAtTime(Float32Array.from({ length: 16 }, (_, x) => 0.25 * Math.sin(Math.PI * x / 15)), start, seconds * 0.98);
+    tone.connect(volume).connect(tones.destination);
+    tone.start(start);
+    tone.stop(start + seconds);
+  });
+}
+
+// --- Table ---
+
+const letter = (column) => (column >= 26 ? letter(Math.floor(column / 26) - 1) : "") + String.fromCharCode(65 + column % 26);
+
+function showTable() {
+  const special = { [book.id]: "id", [book.name]: "name", [book.firstName]: "name", [book.grade]: "grade" };
+  const columns = book.titles.map((_, i) => i).filter((i) => i in special || book.titles[i] || book.rows.some((row) => row[i]));
+
+  const head = document.createElement("tr");
+  head.append(document.createElement("th"), ...columns.map((i) => Object.assign(document.createElement("th"), { textContent: book.titles[i] || letter(i), className: special[i] ?? "" })));
+  document.querySelector("thead").replaceChildren(head);
+
+  document.querySelector("tbody").replaceChildren(...book.rows.map((cells, student) => {
+    const row = document.createElement("tr");
+    row.append(Object.assign(document.createElement("td"), { textContent: student + 1 }), ...columns.map((i) => {
+      const cell = Object.assign(document.createElement("td"), { className: special[i] ?? "" });
+      const input = Object.assign(document.createElement("input"), { value: cells[i], ariaLabel: `${book.titles[i] || letter(i)}, ${cells[book.name]}` });
+      input.dataset.at = `${student},${i}`;
+      cell.append(input);
+      return cell;
+    }));
+    return row;
+  }));
+  if (talk.student >= 0) showRow(talk.student, "selected");
+  showSummary();
+}
+
+/** Takes over changed values without building the table again. */
+function refresh() {
+  book = JSON.parse(session.Refresh());
+  for (const input of document.querySelectorAll("tbody input")) {
+    const [student, column] = input.dataset.at.split(",");
+    if (input !== document.activeElement) input.value = book.rows[student][column];
+  }
+  showSummary();
+}
+
+function showSummary() {
+  if (!book) return;
+  const students = book.rows.filter((row) => row[book.name].trim());
+  $("summary").textContent = text("summary", students.filter((row) => row[book.grade].trim()).length, students.length);
+  $("undo").disabled = !book.canUndo;
+  $("save").disabled = false;
+}
+
+function showRow(student, className) {
+  const row = document.querySelector("tbody").rows[student];
+  if (!row) return;
+  row.classList.remove(className);
+  void row.offsetWidth; // starts the animation again
+  row.classList.add(className);
+  row.scrollIntoView({ block: "nearest" });
+}
+
+document.querySelector("tbody").addEventListener("change", ({ target }) => {
+  const [student, column] = target.dataset.at.split(",").map(Number);
+  const outcome = session.Edit(student, column, target.value);
+  if (outcome === "Rejected") {
+    fail("invalid_grade", target.value);
+    target.value = book.rows[student][column];
+  } else if (outcome === "Applied") {
+    refresh();
+    target.value = book.rows[student][column];
+    autoSave();
+  }
+});
+document.querySelector("tbody").addEventListener("keydown", (event) => {
+  if (event.key === "Escape") event.target.value = book.rows[event.target.dataset.at.split(",")[0]][event.target.dataset.at.split(",")[1]];
+  const next = { Enter: 1, ArrowDown: 1, ArrowUp: -1 }[event.key];
+  if (!next && event.key !== "Escape") return;
+  event.preventDefault();
+  const [student, column] = event.target.dataset.at.split(",").map(Number);
+  event.target.blur();
+  document.querySelector(`[data-at="${student + next},${column}"]`)?.focus();
+});
+
+// --- Opening and saving ---
+
+async function open(choose) {
+  if (!await mayLeave()) return;
+  let chosen;
+  try {
+    chosen = await choose();
+  } catch (e) {
+    console.error(e);
+    return fail("load_failed");
+  }
+  if (!chosen) return;
+
+  await writing;
+  stopListening();
+  try {
+    book = JSON.parse(session.Open(chosen.name, chosen.content, columnsFor(chosen.name)));
+  } catch (e) {
+    console.error(e);
+    return fail("load_invalid");
+  }
+  file = chosen;
+  toldAboutOtherVersion = originalKept = false;
+  utterances.length = 0;
+  talk = { student: -1, studentName: "", choosing: false, candidates: [] };
+  $("empty").hidden = true;
+  $("tableBox").hidden = false;
+  $("fileName").textContent = file.name;
+  if (file.handle) remember("last", file.handle);
+  showTable();
+  showPrompt();
+  showSettings();
+  $("tableBox").scrollTop = 0;
+  if (settings.handsFree && book.recognised && speech.isReady) await startListening();
+  if (!status.isError) say(book.recognised ? "columns_found" : "columns_check", letter(book.id), letter(book.name), letter(book.grade));
+}
+
+let toldAboutOtherVersion = false; // saving again on purpose then replaces it
+let originalKept = false;
+let writing = Promise.resolve();
+
+/** One after the other, so that an older version never overwrites a newer one. @returns whether it was saved */
+function save(onPurpose = true) {
+  const saving = writing.then(() => saveNow(onPurpose));
+  writing = saving.catch(() => {});
+  return saving;
+}
+
+async function saveNow(onPurpose) {
+  if (!file) return fail("no_file"), false;
+  if (!file.handle) {
+    download(file.name, session.Content());
+    session.Stored();
+    refresh();
+    say("downloaded", file.name);
+    return true;
+  }
+  try {
+    const { content: onDisk } = await read(await file.handle.getFile());
+    const changed = session.ChangedElsewhere(onDisk);
+    if (changed && !(onPurpose && toldAboutOtherVersion)) {
+      toldAboutOtherVersion = true;
+      fail("changed_elsewhere");
+      return false;
+    }
+    if (!originalKept) await remember("original", { name: file.name, content: file.content });
+    originalKept = true;
+    const content = session.Content();
+    if (changed) download(variant(file.name, "other"), onDisk);
+    await write(file.handle, content);
+    session.Stored();
+    toldAboutOtherVersion = false;
+    refresh();
+    if (changed) say("other_version_kept", variant(file.name, "other"));
+    else if (onPurpose) say("saved");
+    return true;
+  } catch (e) {
+    console.error(e);
+    fail("save_failed");
+    return false;
+  }
+}
+
+const autoSave = () => { if (settings.autoSave && file.handle) save(false); };
+
+/** Asks about unsaved changes. @returns whether to go on */
+async function mayLeave() {
+  await writing;
+  if (!book?.unsaved) return true;
+  $("unsaved").returnValue = "cancel";
+  $("unsaved").showModal();
+  await new Promise((resolve) => $("unsaved").addEventListener("close", resolve, { once: true }));
+  return $("unsaved").returnValue === "discard" || $("unsaved").returnValue === "save" && await save();
+}
+
+addEventListener("beforeunload", (event) => { if (book?.unsaved) event.preventDefault(); });
+
+const pick = () => open(() => pickFile(text("pick_excel")));
+$("open").onclick = $("openFirst").onclick = pick;
+$("save").onclick = () => save();
+$("undo").onclick = () => {
+  if (!session.UndoByHand()) return;
+  refresh();
+  autoSave();
+};
+
+const last = canWriteFiles && await recall("last");
+if (last) {
+  $("lastName").textContent = last.name;
+  $("continue").hidden = false;
+  $("continue").onclick = () => open(() => openHandle(last));
+}
+
+addEventListener("dragover", (event) => event.preventDefault());
+addEventListener("drop", (event) => {
+  event.preventDefault();
+  const item = event.dataTransfer.items[0];
+  if (item?.kind !== "file") return;
+  const dropped = item.getAsFile(), handle = canWriteFiles && item.getAsFileSystemHandle(); // only available right now
+  open(async () => (handle ? openHandle(await handle) : read(dropped)));
+});
+
+// --- Listening ---
+
+const RATE = 16000, LONGEST = 30, LONGEST_SILENCE = 600; // seconds
+const microphone = new Microphone();
+let isListening = false;
+let lastHeard;      // or when the recording started
+let recording = [];
+const utterances = [];
+
+const bytes = (samples) => new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength);
+const floats = (content) => new Float32Array(content.slice().buffer);
+
+/** While a window is open or a cell is edited, neither the Space key nor speech is meant for grading. */
+const isBusyElsewhere = () => Boolean(document.querySelector("dialog[open]") || document.activeElement?.closest("table"));
+
+async function startListening() {
+  session.StopListening();
+  recording = [];
+  isListening = true;
+  lastHeard = performance.now();
+  showListening();
+  try {
+    await microphone.start(listen, () => {
+      stopListening();
+      fail("mic_missing"); // unplugged
+    });
+  } catch (e) {
+    console.error(e);
+    stopListening();
+    fail(e.name === "NotAllowedError" ? "mic_blocked" : "mic_missing");
+  }
+}
+
+function stopListening() {
+  microphone.stop();
+  isListening = false;
+  showListening();
+}
+
+function showListening() {
+  $("record").classList.toggle("listening", isListening);
+  $("record").style.setProperty("--loudness", 0);
+  $("record").querySelector(".icon").className = "icon " + (isListening ? "stop" : speech.isNeeded ? "download" : "microphone");
+}
+
+function listen(samples) {
+  const loudness = Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length);
+  $("record").style.setProperty("--loudness", Math.min(1, Math.sqrt(loudness) * 2).toFixed(2));
+
+  const seconds = (performance.now() - lastHeard) / 1000;
+  if (!settings.handsFree) {
+    recording.push(...samples);
+    showStatus(`${text("listening")}  ${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`);
+    if (seconds >= LONGEST) finishRecording();
+    return;
+  }
+  if (isBusyElsewhere()) return session.StopListening();
+
+  const utterance = session.Listen(bytes(samples));
+  if (utterance.length) {
+    utterances.push(session.WasDraft() && draft ? draft : speech.transcribe.bind(speech, floats(utterance), settings.speech));
+    draft = undefined;
+    recognise();
+  } else if (!isRecognising && speech.isFast) {
+    // Uses the pause after an utterance, which hides most of the time that recognition takes
+    const early = session.Draft();
+    if (early.length) {
+      const transcript = speech.transcribe(floats(early), settings.speech);
+      transcript.catch(() => {});
+      draft = () => transcript;
+    }
+  }
+  if (session.IsSpeaking()) lastHeard = performance.now();
+  else if (seconds >= LONGEST_SILENCE) {
+    stopListening();
+    say("paused");
+  }
+}
+
+function finishRecording() {
+  stopListening();
+  const samples = Float32Array.from(recording);
+  if (!session.HasSpeech(bytes(samples))) return fail("no_audio");
+  utterances.push(() => speech.transcribe(samples, settings.speech));
+  say("transcription");
+  recognise();
+}
+
+async function onRecordClicked() {
+  if (speech.isNeeded) return loadSpeech();
+  if (!speech.isReady) return;
+  if (!file) return last && !$("continue").hidden ? open(() => openHandle(last)) : pick();
+  if (!isListening) {
+    say("listening");
+    await startListening();
+  } else if (settings.handsFree) {
+    stopListening();
+    say("paused");
+  } else finishRecording();
+}
+$("record").onclick = onRecordClicked;
+
+addEventListener("keydown", (event) => {
+  if (event.code !== "Space" || event.repeat || isBusyElsewhere() || event.target.closest("button, input, select")) return;
+  event.preventDefault();
+  onRecordClicked();
+});
+// A clicked button keeps the focus, and Space would press it again
+addEventListener("click", (event) => { if (event.detail) event.target.closest("button")?.blur(); }, { capture: true });
+
+// --- Recognition ---
+
+const speech = new Speech();
+let draft; // recognition of what was probably said, started before the pause after it is over
+let isRecognising = false;
+
+async function loadSpeech() {
+  $("record").classList.add("busy");
+  say("speech_starting");
+  try {
+    await speech.load((progress) => progress < 1 ? say("speech_loading", Math.floor(progress * 100)) : say("speech_starting"));
+    say("speech_ready");
+    showListening();
+    if (file && settings.handsFree && book.recognised) await startListening();
+  } catch (e) {
+    console.error(e);
+    fail("speech_unavailable");
+  } finally {
+    $("record").classList.remove("busy");
+    showListening();
+  }
+}
+
+async function recognise() {
+  if (isRecognising) return;
+  isRecognising = true;
+  $("record").classList.add("busy");
+  const from = file;
+  try {
+    while (utterances.length && from === file) {
+      const transcript = await utterances.shift()();
+      if (from === file) carry(JSON.parse(session.Hear(transcript)));
+    }
+  } catch (e) {
+    console.error(e);
+    stopListening();
+    fail("recognition_failed");
+  } finally {
+    isRecognising = false;
+    $("record").classList.remove("busy");
+    if (utterances.length) recognise();
+  }
+}
+
+// --- Grading ---
+
+/** Shows what was understood; Session has already carried it out. */
+function carry(reply) {
+  const selected = () => beep(0.08, 660);
+  if (reply.kind !== "None" && reply.kind !== "NoGrade" && reply.kind !== "NotFound") {
+    talk = reply;
+    showPrompt();
+  }
+  switch (reply.kind) {
+    case "None":
+      if (!settings.handsFree) fail("no_audio");
+      return;
+    case "NoGrade":
+      return fail("tryagain");
+    case "NotFound":
+      return fail("no_results", reply.heard);
+    case "Choose":
+      say("heard", reply.heard);
+      return selected();
+    case "Selected":
+      say(isListening ? "listening" : "idle");
+      selected();
+      break;
+    case "Graded":
+      if (reply.outcome === "Rejected") return fail("invalid_grade", reply.grade);
+      if (reply.before === "" || reply.before === reply.grade) say("wrote", reply.who, reply.grade);
+      else say("rewrote", reply.who, reply.grade, reply.before);
+      refresh();
+      showRow(reply.row, "flash");
+      beep(0.07, 660, 990);
+      if (reply.outcome === "Applied") autoSave();
+      return;
+    case "Undo":
+      say(reply.undone ? "undone" : "nothing_to_undo");
+      refresh();
+      selected();
+      if (reply.undone) autoSave();
+      break;
+    case "Cancelled":
+      say("cancel");
+      return selected();
+    case "Save":
+      save();
+      return;
+    case "Stop":
+      stopListening();
+      return say("paused");
+  }
+  // The grade comes next: without hands-free listening, at least save the click for it
+  if (reply.student >= 0 && !isListening && !settings.handsFree) startListening();
+}
+
+// --- Settings ---
+
+const form = $("settings").querySelector("form");
+const darkComputer = matchMedia("(prefers-color-scheme: dark)");
+
+function showLook() {
+  document.documentElement.classList.toggle("dark", settings.look === "dark" || settings.look === "auto" && darkComputer.matches);
+}
+darkComputer.onchange = showLook;
+
+function showSettings() {
+  for (const name of ["language", "speech", "look"]) form.elements[name].value = settings[name];
+  for (const name of ["handsFree", "sounds", "autoSave"]) form.elements[name].checked = settings[name];
+  $("columns").hidden = !book;
+  if (book)
+    for (const name of ["id", "name", "grade"]) {
+      form.elements[name].replaceChildren(...book.titles.map((title, i) => new Option(title ? `${letter(i)} · ${title}` : letter(i), i)));
+      form.elements[name].value = book[name];
+    }
+  const onlyCopies = file ? !file.handle : !canWriteFiles;
+  $("autoSaveRow").hidden = onlyCopies;
+  $("noDirectSave").hidden = !onlyCopies;
+}
+
+form.addEventListener("change", ({ target: { name, type, value, checked } }) => {
+  if (["id", "name", "grade"].includes(name)) {
+    const columns = ["id", "name", "grade"].map((column) => Number(form.elements[column].value));
+    setColumnsFor(file.name, columns);
+    book = JSON.parse(session.SetColumns(...columns));
+    talk = { student: -1, studentName: "", choosing: false, candidates: [] };
+    showTable();
+    return showPrompt();
+  }
+  change(name, type === "checkbox" ? checked : value);
+  if (name === "language") showTexts();
+  if (name === "look") showLook();
+  if (name === "handsFree") stopListening();
+  if (name === "autoSave" && checked && book?.unsaved) save(false);
+});
+
+$("settingsButton").onclick = async () => {
+  showSettings();
+  $("settings").showModal();
+  $("originalRow").hidden = !await recall("original");
+};
+$("original").onclick = async () => {
+  const { name, content } = await recall("original");
+  download(variant(name, "backup"), content);
+};
+// A click beside a window closes it
+$("settings").addEventListener("pointerdown", (event) => { if (event.target === $("settings")) $("settings").close(); });
+
+// --- Start ---
+
+showLook();
+showSettings();
+await speech.prepare();
+// Without a graphics card it needs several processor threads, which the browser only allows
+// once the service worker answers for the page. That is from the second time the page loads.
+if (speech.device === "cpu" && !crossOriginIsolated && navigator.serviceWorker && !sessionStorage.getItem("reloaded")) {
+  await Promise.race([navigator.serviceWorker.ready, new Promise((resolve) => setTimeout(resolve, 3000))]);
+  sessionStorage.setItem("reloaded", "yes");
+  location.reload();
+}
+if (speech.isNeeded) status = { key: "speech_needed", values: [Math.round(speech.missingBytes / 1e6)], isError: false };
+showTexts();
+showListening();
+if (!speech.isNeeded) loadSpeech();

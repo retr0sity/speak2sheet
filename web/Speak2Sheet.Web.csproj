@@ -1,0 +1,26 @@
+<!-- The website: the app's own grading and Excel code from Assets/script/Core, running in the browser. -->
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TrimMode>partial</TrimMode>
+    <CompressionEnabled>false</CompressionEnabled>
+    <WasmEnableWebcil>true</WasmEnableWebcil>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>MSB3277;CS1701;CS1702;CA1416;IL2104</NoWarn>
+    <Unity>$(MSBuildThisFileDirectory)../Speak2Sheet/Assets/</Unity>
+    <Core>$(Unity)script/Core/</Core>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <!-- Not the parts that belong to a desktop: the speech library, updates, processor cores -->
+    <Compile Include="$(Core)*.cs" Exclude="$(Core)SpeechEngine.cs;$(Core)Installation.cs;$(Core)Release.cs;$(Core)ProcessorCores.cs" LinkBase="Core" />
+    <Reference Include="$(Unity)Packages/*/lib/*/*.dll" Exclude="$(Unity)Packages/System.*/**" />
+    <Reference Include="$(Unity)Plugins/ExcelDataReader*.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Large libraries of which NPOI needs little here -->
+    <TrimmableAssembly Include="BouncyCastle.Cryptography;MathNet.Numerics;SixLabors.ImageSharp;SixLabors.Fonts" />
+  </ItemGroup>
+</Project>
