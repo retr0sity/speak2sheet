@@ -13,6 +13,12 @@ namespace Speak2Sheet
 {
     public enum EditOutcome { Rejected, Unchanged, Applied }
 
+    /// <summary>The file on disk is no longer the one that was opened or last saved.</summary>
+    public sealed class ChangedElsewhereException : IOException
+    {
+        public ChangedElsewhereException() : base("Another program changed the file.") { }
+    }
+
     /// <summary>
     /// One open Excel file: its first worksheet, the edits made to it, and how it is saved.
     /// Undo history belongs to the file, so it can never leak into another one.
@@ -39,14 +45,16 @@ namespace Speak2Sheet
         private readonly ISheet sheet;
         private readonly DataTable table;
         private readonly Stack<Change> undoStack = new Stack<Change>();
+        private byte[] onDisk; // as opened or last saved here
         private bool backedUp;
 
         // ExcelDataReader needs the legacy code pages, which are not registered by default.
         static Gradebook() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-        private Gradebook(string path, IWorkbook workbook, DataTable table)
+        private Gradebook(string path, byte[] content, IWorkbook workbook, DataTable table)
         {
             this.path = path;
+            onDisk = content;
             this.workbook = workbook;
             this.table = table;
             sheet = workbook.GetSheetAt(0);
@@ -79,7 +87,7 @@ namespace Speak2Sheet
                 if (tables.Count == 0) throw new InvalidDataException("The file has no worksheets.");
                 table = tables[0];
             }
-            return new Gradebook(path, WorkbookFactory.Create(new MemoryStream(bytes)), table);
+            return new Gradebook(path, bytes, WorkbookFactory.Create(new MemoryStream(bytes)), table);
         }
 
         /// <summary>The text shown for a cell, or "" when it is outside the sheet.</summary>
@@ -136,26 +144,52 @@ namespace Speak2Sheet
 
         /// <summary>
         /// Writes to a temporary file and then swaps it in, so a failed save leaves the original intact.
+        /// Grades that another program saved meanwhile are never lost: unless told to replace that version,
+        /// this throws <see cref="ChangedElsewhereException"/>, and otherwise it keeps a copy of it.
         /// </summary>
-        public void Save()
+        public void Save(bool replaceOtherVersion = false)
         {
+            byte[] current = File.Exists(path) ? File.ReadAllBytes(path) : null; // null when it was moved or deleted
+            bool changed = current != null && !current.SequenceEqual(onDisk);
+            if (changed && !replaceOtherVersion) throw new ChangedElsewhereException();
+
+            byte[] content;
+            using (var stream = new MemoryStream())
+            {
+                workbook.Write(stream, true);
+                content = stream.ToArray();
+            }
+
             string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write))
-                    workbook.Write(stream, true);
+                File.WriteAllBytes(temp, content);
 
                 if (!backedUp)
                 {
-                    File.Copy(path, BackupPath, true);
+                    File.WriteAllBytes(BackupPath, onDisk);
                     backedUp = true;
                 }
-                File.Replace(temp, path, null);
+                if (changed) File.WriteAllBytes(OtherVersionPath(), current);
+                if (current == null) File.Move(temp, path);
+                else File.Replace(temp, path, null);
+                onDisk = content;
                 HasUnsavedChanges = false;
             }
             finally
             {
                 if (File.Exists(temp)) File.Delete(temp);
+            }
+        }
+
+        /// <summary>A free name such as "grades.other.xlsx" or "grades.other 2.xlsx".</summary>
+        private string OtherVersionPath()
+        {
+            for (int i = 1; ; i++)
+            {
+                string other = Path.Combine(Path.GetDirectoryName(path) ?? "",
+                    Path.GetFileNameWithoutExtension(path) + ".other" + (i > 1 ? " " + i : "") + Path.GetExtension(path));
+                if (!File.Exists(other)) return other;
             }
         }
 

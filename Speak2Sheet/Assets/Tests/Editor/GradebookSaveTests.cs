@@ -23,6 +23,42 @@ namespace Speak2Sheet.Tests
         }
 
         [Test]
+        public void NeverLosesWhatAnotherProgramSaved()
+        {
+            var book = Gradebook.Load(FilePath);
+            book.Edit(Ungraded, GradeColumn, "5", true);
+            book.Save();
+
+            var elsewhere = Gradebook.Load(FilePath);
+            elsewhere.Edit(NumericGrade, GradeColumn, "9", true);
+            elsewhere.Save();
+            byte[] others = File.ReadAllBytes(FilePath);
+
+            book.Edit(Ungraded, GradeColumn, "6", true);
+            Assert.Throws<ChangedElsewhereException>(() => book.Save());
+            CollectionAssert.AreEqual(others, File.ReadAllBytes(FilePath));
+            Assert.IsTrue(book.HasUnsavedChanges);
+
+            book.Save(replaceOtherVersion: true);
+            Assert.AreEqual(6.0, ReadCell(FilePath, Ungraded, GradeColumn).NumericCellValue);
+            CollectionAssert.AreEqual(others, File.ReadAllBytes(Path.Combine(Folder, "grades.other.xlsx")));
+
+            book.Edit(Ungraded, GradeColumn, "7", true);
+            book.Save(); // the file is ours again
+            Assert.AreEqual(7.0, ReadCell(FilePath, Ungraded, GradeColumn).NumericCellValue);
+        }
+
+        [Test]
+        public void SavesAgainWhenTheFileIsGone()
+        {
+            var book = Gradebook.Load(FilePath);
+            book.Edit(Ungraded, GradeColumn, "8", true);
+            File.Delete(FilePath);
+            book.Save();
+            Assert.AreEqual(8.0, ReadCell(FilePath, Ungraded, GradeColumn).NumericCellValue);
+        }
+
+        [Test]
         public void FailedSaveLeavesTheOriginalAndCanBeRetried()
         {
             byte[] original = File.ReadAllBytes(FilePath);
