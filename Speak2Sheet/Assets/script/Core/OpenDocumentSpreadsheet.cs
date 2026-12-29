@@ -80,6 +80,26 @@ namespace Speak2Sheet
             return (string)cell?.Attribute(Office + "value-type") == "string";
         }
 
+        public override HashSet<(int row, int column)> FormulaCells()
+        {
+            var found = new HashSet<(int, int)>();
+            int row = 0;
+            foreach (var element in Rows(sheet))
+            {
+                int rows = Math.Min(Repeats(element, RowsRepeated), Table.Rows.Count - row), column = 0;
+                foreach (var cell in Cells(element))
+                {
+                    int columns = Math.Min(Repeats(cell, ColumnsRepeated), Table.Columns.Count - column);
+                    if (cell.Attribute(Tables + "formula") != null)
+                        for (int r = 0; r < rows; r++)
+                            for (int c = 0; c < columns; c++) found.Add((row + r, column + c));
+                    column += Math.Max(0, columns);
+                }
+                row += Math.Max(0, rows);
+            }
+            return found;
+        }
+
         public override Action Write(int row, int column, object value)
         {
             var cell = Isolate(row, column);
