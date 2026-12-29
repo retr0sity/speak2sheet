@@ -82,6 +82,8 @@ Press **Open** and choose a file. The first sheet is used.
 
 Files with a password and Excel's binary `.xlsb` format have to be saved as `.xlsx` first.
 
+**Files in the cloud.** A gradebook in a folder that OneDrive synchronises can be opened like any other file, and OneDrive uploads every saved grade. This also works with university accounts, and Speak2Sheet itself needs no account. If a newer version arrives while the file is open, Speak2Sheet does not overwrite it without asking. Two people should nevertheless not grade the same file at the same time. Please check whether the rules of your institution allow student data to be stored there.
+
 The app looks for the header row and the ID, name and grade columns by their titles, in Greek or English (e.g. "ΑΓΜ", "Ονοματεπώνυμο", "Βαθμολογία", "Student ID", "Name", "Grade"). The green panel shows which columns it uses, and the grade column is tinted.
 
 ### 2. Check the Settings
