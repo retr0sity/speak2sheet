@@ -28,6 +28,7 @@ public class ExcelLoader : MonoBehaviour
     [SerializeField] private Button continueButton;  // opens the last file again
     [SerializeField] private TMP_Text continueText;
     [SerializeField] private UnsavedDialog unsavedDialog;
+    [SerializeField] private DriveWindow drive;
     [SerializeField] private GradeTable table;
     [SerializeField] private GameObject emptyState;
     [SerializeField] private TMP_Text fileNameText;
@@ -63,10 +64,15 @@ public class ExcelLoader : MonoBehaviour
     /// <summary>Raised when a cell was typed or a change taken back with the mouse, not by voice.</summary>
     public event Action ChangedByHand;
 
+    /// <summary>Raised after the file was saved, with whether the user asked for it.</summary>
+    public event Action<bool> Saved;
+
     /// <summary>Whether the ID, name and grade columns were recognised or chosen for this file.</summary>
     public bool HasKnownColumns { get; private set; }
 
     public bool IsLoaded => gradebook != null;
+    public string FilePath => gradebook?.FilePath;
+    public bool HasUnsavedChanges => gradebook != null && gradebook.HasUnsavedChanges;
     public int ColumnCount => gradebook?.ColumnCount ?? 0;
 
     // Expose for other scripts or UI
@@ -153,12 +159,18 @@ public class ExcelLoader : MonoBehaviour
     }
 
     private void ShowFileDialog() => AskAboutUnsaved(() =>
-        FilePicker.Open("pick_gradebook", Texts.Get("pick_excel"), new[] { ".ods", ".fods", ".csv", ".tsv", ".xls", ".xlsm", ".xlsx" }, LoadAndDisplayExcel));
+    {
+        if (drive.IsAvailable) drive.AskWhere(PickFile);
+        else PickFile();
+    });
+
+    private void PickFile()
+        => FilePicker.Open("pick_gradebook", Texts.Get("pick_excel"), new[] { ".ods", ".fods", ".csv", ".tsv", ".xls", ".xlsm", ".xlsx" }, LoadAndDisplayExcel);
 
     /// <summary>Continues at once when nothing would be lost.</summary>
     private void AskAboutUnsaved(Action proceed)
     {
-        if (gradebook == null || !gradebook.HasUnsavedChanges) proceed();
+        if (!HasUnsavedChanges) proceed();
         else unsavedDialog.Ask(() => { if (TrySave()) proceed(); }, proceed);
     }
 
@@ -166,7 +178,7 @@ public class ExcelLoader : MonoBehaviour
 
     private bool OnWantsToQuit()
     {
-        if (quitting || gradebook == null || !gradebook.HasUnsavedChanges) return true;
+        if (quitting || !HasUnsavedChanges) return true;
         AskAboutUnsaved(() => { quitting = true; Application.Quit(); });
         return false;
     }
@@ -202,6 +214,7 @@ public class ExcelLoader : MonoBehaviour
         {
             gradebook.Save(onPurpose && toldAboutOtherVersion);
             toldAboutOtherVersion = false;
+            Saved?.Invoke(onPurpose);
             return true;
         }
         catch (ChangedElsewhereException)
@@ -222,6 +235,12 @@ public class ExcelLoader : MonoBehaviour
     public void SaveFile() => TrySave(onPurpose: false);
 
     public void LoadAndDisplayExcel(string filePath)
+    {
+        if (!drive.TryOpen(filePath)) Load(filePath);
+    }
+
+    /// <summary>Opens a file as it is on this computer.</summary>
+    public void Load(string filePath)
     {
         try
         {
@@ -282,8 +301,20 @@ public class ExcelLoader : MonoBehaviour
         var grades = GetColumn(gradeColumnIndex);
         int students = names.Count(name => name.Trim().Length > 0);
         int graded = names.Zip(grades, (name, grade) => name.Trim().Length > 0 && grade.Trim().Length > 0).Count(done => done);
-        summaryText.text = Texts.Get("summary", graded, students);
+        summary = Texts.Get("summary", graded, students);
+        ShowSummary();
     }
+
+    private string summary = "", note = "";
+
+    /// <summary>Shows something about the file next to the number of grades.</summary>
+    public void SetNote(string text)
+    {
+        note = text;
+        ShowSummary();
+    }
+
+    private void ShowSummary() => summaryText.text = note == "" ? summary : summary + "  ·  " + note;
 
     private void OnLocaleChanged(Locale locale) => RefreshDisplay();
 

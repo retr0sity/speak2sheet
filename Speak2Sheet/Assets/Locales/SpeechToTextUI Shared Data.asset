@@ -255,6 +255,166 @@ MonoBehaviour:
     m_Key: update_close
     m_Metadata:
       m_Items: []
+  - m_Id: 7300000001
+    m_Key: cloud_choose_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000002
+    m_Key: cloud_choose_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000003
+    m_Key: cloud_computer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000004
+    m_Key: cloud_google
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000005
+    m_Key: cloud_cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000006
+    m_Key: cloud_browser_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000007
+    m_Key: cloud_browser_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000008
+    m_Key: cloud_browser_done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000009
+    m_Key: cloud_loading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000010
+    m_Key: cloud_offline_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000011
+    m_Key: cloud_offline_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000012
+    m_Key: cloud_retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000013
+    m_Key: cloud_failed_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000014
+    m_Key: cloud_signin_failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000015
+    m_Key: cloud_gone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000016
+    m_Key: cloud_too_large
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000017
+    m_Key: cloud_refused
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000018
+    m_Key: cloud_saving
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000019
+    m_Key: cloud_saved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000020
+    m_Key: cloud_offline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000021
+    m_Key: cloud_offline_saved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000022
+    m_Key: cloud_others
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000023
+    m_Key: cloud_not_uploaded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000024
+    m_Key: cloud_not_connected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000025
+    m_Key: cloud_later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000026
+    m_Key: cloud_signin_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000027
+    m_Key: cloud_signin_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000028
+    m_Key: cloud_connect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000029
+    m_Key: cloud_conflict_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000030
+    m_Key: cloud_same_cells
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000031
+    m_Key: cloud_other_layout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000032
+    m_Key: cloud_mine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000033
+    m_Key: cloud_separately
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000034
+    m_Key: cloud_separate_done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000035
+    m_Key: cloud_disconnected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000036
+    m_Key: cloud_still_waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000037
+    m_Key: cloud_close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000038
+    m_Key: cloud_closing_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000039
+    m_Key: cloud_closing_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7300000040
+    m_Key: cloud_close_now
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -24,6 +24,7 @@ public class SpeechToTextManager : MonoBehaviour
     [SerializeField] private SettingsPanel settings;
     [SerializeField] private UnsavedDialog unsavedDialog;
     [SerializeField] private Updater updater;
+    [SerializeField] private DriveWindow drive;
     [SerializeField] private Sounds sounds;
     [SerializeField] private int maxDurationSec = 60;
     [Tooltip("Hands-free listening stops after this long without speech")]
@@ -126,7 +127,7 @@ public class SpeechToTextManager : MonoBehaviour
     /// <summary>While a window is open or a cell is edited, neither the Space key nor speech is meant for grading.</summary>
     private bool IsBusyElsewhere()
     {
-        if (FileBrowser.IsOpen || settings.IsOpen || unsavedDialog.IsOpen || updater.IsOpen) return true;
+        if (FileBrowser.IsOpen || settings.IsOpen || unsavedDialog.IsOpen || updater.IsOpen || drive.IsOpen) return true;
         var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
         return selected != null && selected.TryGetComponent(out TMP_InputField field) && field.isFocused;
     }
