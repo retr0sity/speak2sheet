@@ -14,10 +14,6 @@ const examples = new Set(['Speak2Sheet/Assets/Excel Tests/grades.xlsx']);
 for (const file of files)
   if (!examples.has(file) && /\.(xls[xmb]?|f?ods|csv|tsv|wav|mp3|m4a|ogg)$/i.test(file)) report(file, 'gradebooks and recordings do not belong in the repository');
 
-// The key of the app at Google comes from the developer's own computer.
-for (const file of files)
-  if (/google-client\.json/.test(file) || /GOCSPX-\w/.test(fs.statSync(file).size < 1e6 ? fs.readFileSync(file, 'latin1') : '')) report(file, 'the key for Google does not belong in the repository');
-
 for (const file of files)
   if (fs.statSync(file).size > 50 * 1024 * 1024) report(file, 'larger than 50 MB');
 
@@ -55,7 +51,7 @@ for (const shared of files.filter(f => f.startsWith(assets + 'Locales/') && f.en
   for (const [, , key] of entries) keys.add(key.trim());
 }
 for (const file of files.filter(f => f.startsWith(assets + 'script/') && f.endsWith('.cs')))
-  for (const [, asked, key = asked] of read(file).matchAll(/(?:Texts\.Get|ShowStatus|ShowError|Failed\?\.Invoke|Noticed\?\.Invoke)\("(\w+)"|"(cloud_\w+)"/g))
+  for (const [, key] of read(file).matchAll(/(?:Texts\.Get|ShowStatus|ShowError|Failed\?\.Invoke|Noticed\?\.Invoke)\("(\w+)"/g))
     if (!keys.has(key)) report(file, `asks for the text "${key}", which does not exist`);
 
 for (const { file, text } of problems)

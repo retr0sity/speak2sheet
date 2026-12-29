@@ -21,7 +21,6 @@ Transferring grades from exam papers to a spreadsheet is slow and prone to error
 - **Automatic detection** of the header row and of the ID, name and grade columns.
 - **Safe editing.** Every change can be undone, the original file is kept as a backup, and changes made by another program are never overwritten without notice.
 - **Audible confirmation** of every step, so that the eyes can stay on the paper.
-- **Google Drive** (optional). Grades reach a file on Google Drive in the background, and wait on the computer while there is no internet.
 - **Interface** in Greek and English, with a light and a dark appearance.
 
 A version that runs in the browser is developed on the [`web-version`](https://github.com/retr0sity/speak2sheet/tree/web-version/web) branch.
@@ -65,7 +64,7 @@ In addition, the model now stays loaded while the application runs. Before, a se
 
 When a new version is out, an **Update** button appears at the top. On Windows it downloads and installs the new version, without the speech model if that has not changed. On Linux it opens the download page.
 
-For this the app asks GitHub for the latest release when it starts, which sends nothing about you or your gradebooks. You can turn it off in the settings. The app uses the internet for nothing else, unless you open a file from Google Drive.
+For this the app asks GitHub for the latest release when it starts. That is its only connection to the internet, and it sends nothing about you or your gradebooks. You can turn it off in the settings.
 
 ## Usage
 
@@ -77,22 +76,13 @@ Press **Open** and choose a file. The first sheet is used.
 |---|---|
 | Microsoft Excel | `.xlsx`, `.xlsm` (macros are kept), `.xls` |
 | LibreOffice, OpenOffice | `.ods`, `.fods`, or the Excel formats |
-| Google Sheets | Open it from [Google Drive](#google-drive), or choose *File > Download* and then `.xlsx` or `.ods`, and upload the graded file afterwards |
+| Google Sheets | Choose *File > Download* and then `.xlsx` or `.ods`. Upload the graded file afterwards |
 | Apple Numbers | Choose *File > Export To > Excel*. `.numbers` files cannot be opened |
 | Any other program | `.csv` and `.tsv`. Separator, encoding and decimal sign are recognised and kept |
 
 Files with a password and Excel's binary `.xlsb` format have to be saved as `.xlsx` first.
 
 The app looks for the header row and the ID, name and grade columns by their titles, in Greek or English (e.g. "ΑΓΜ", "Ονοματεπώνυμο", "Βαθμολογία", "Student ID", "Name", "Grade"). The green panel shows which columns it uses, and the grade column is tinted.
-
-#### Google Drive
-
-Press **Open** and then **Google Drive**. Your browser shows Google's own page, where you sign in and choose the file. This works with Google Sheets and with the formats above, except `.fods`, up to 5 MB.
-
-- **Access.** The app can only see the files that you choose there. It never learns your password.
-- **Without internet.** Grading takes place in a copy on your computer, so it never waits for the connection. The line below the file name shows whether your grades have reached Google Drive. If not, they are uploaded as soon as there is a connection, also after a restart. Choosing a file for the first time requires internet.
-- **Working with others.** Only the cells that you changed are written, and a student is recognised by the rest of the row, so changes by others are kept. If somebody entered something different for the same student, the app asks. If the table was rearranged, it offers to save your version as a separate file.
-- **Privacy.** The file and its grades are sent to Google. Please check whether the rules of your institution allow this for student data. **Disconnect** in **Settings** withdraws the permission and deletes the copies on the computer, except the one that is open.
 
 ### 2. Check the Settings
 
@@ -147,25 +137,11 @@ The release includes `cohere-transcribe-2.0-nano-Q4_K_M.gguf` (335 MB). Other mo
 2. The speech model is too large for the repository. Download `cohere-transcribe-2.0-nano-Q4_K_M.gguf` from [Hugging Face](https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf) into `Speak2Sheet/Assets/StreamingAssets/models`
 3. Run the tests from **Window > General > Test Runner > EditMode**
 
-### Google Drive
-
-Without a key from Google the application works as usual, and the choice of Google Drive is not shown. To use it in your own build:
-
-1. Create a project in the [Google Cloud console](https://console.cloud.google.com/) and enable the Google Drive API, the Google Sheets API and the Google Picker API
-2. Set up the consent screen for external users, with the permission `.../auth/drive.file` and no other
-3. Create an OAuth client of the type *Desktop app* and download its JSON file
-4. Save it as `Speak2Sheet/Assets/StreamingAssets/google-client.json`. Git ignores this file, and it must not be published in the repository
-
-While the consent screen is in testing, only the test users entered there can sign in, and they have to do so again every seven days.
-
-The automated tests use a stand-in for Google (`FakeGoogle`) and need neither a key nor an account.
-
 ## System Architecture
 
 ### Modules
 
 - **Core** (`Assets/script/Core`): The logic without Unity: reading and writing spreadsheets (`Gradebook`, with one `Spreadsheet` class per format), undo, header detection, spoken numbers, student matching, cutting the microphone signal into utterances (`SpeechSegmenter`) and following the conversation (`GradingDialogue`). Covered by automated tests. `SpeechEngine` runs the speech model.
-- **Cloud** (`Assets/script/Core/Cloud`): Signing in to Google (`GoogleDrive`), the copies on the computer (`CloudCopy`) and bringing changes together (`Merge`). `DriveWindow` shows it in the interface.
 - **ExcelLoader**: Opens and saves the workbook and connects it to the interface.
 - **SpeechToTextManager**: Listens to the microphone, runs the speech model and carries out what was said.
 - **UI** (`Assets/script/UI`): The parts of the interface: the table (`GradeTable`), the green panel (`VoicePanel`), settings, colours and the file picker.

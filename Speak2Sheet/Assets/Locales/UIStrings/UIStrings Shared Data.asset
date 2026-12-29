@@ -183,14 +183,6 @@ MonoBehaviour:
     m_Key: update_news
     m_Metadata:
       m_Items: []
-  - m_Id: 203673604044910592
-    m_Key: google_drive
-    m_Metadata:
-      m_Items: []
-  - m_Id: 203673604107825152
-    m_Key: google_disconnect
-    m_Metadata:
-      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
