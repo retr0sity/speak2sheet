@@ -89,3 +89,7 @@ crashlytics-build.properties
 /results/
 TestResults/
 !/ci/**/*.csproj
+
+# The key of the app at Google, see README
+google-client.json
+google-client.json.meta
