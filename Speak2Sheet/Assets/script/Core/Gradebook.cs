@@ -45,6 +45,9 @@ namespace Speak2Sheet
         private byte[] onDisk; // as opened or last saved here
         private bool backedUp;
 
+        // Old Excel and CSV files need the legacy code pages, which are not registered by default.
+        static Gradebook() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
         private Gradebook(string path, byte[] content, Spreadsheet file)
         {
             this.path = path;

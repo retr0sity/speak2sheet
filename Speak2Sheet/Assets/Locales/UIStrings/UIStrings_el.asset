@@ -78,9 +78,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 203283845669744640
-    m_Localized: "\u0394\u03B9\u03AC\u03BB\u03B5\u03BE\u03B5 \u03C4\u03BF \u03B1\u03C1\u03C7\u03B5\u03AF\u03BF
-      \u03BC\u03B5 \u03C4\u03BF\u03C5\u03C2 \u03C6\u03BF\u03B9\u03C4\u03B7\u03C4\u03AD\u03C2
-      \u03C3\u03BF\u03C5"
+    m_Localized: "\u0394\u03B9\u03AC\u03BB\u03B5\u03BE\u03B5 \u03C4\u03BF \u03B1\u03C1\u03C7\u03B5\u03AF\u03BF \u03BC\u03B5 \u03C4\u03BF\u03C5\u03C2 \u03C6\u03BF\u03B9\u03C4\u03B7\u03C4\u03AD\u03C2 \u03C3\u03BF\u03C5"
     m_Metadata:
       m_Items: []
   - m_Id: 203283845678133248
@@ -197,14 +195,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 203337622573576193
     m_Localized: "\u03A4\u03B9 \u03BD\u03AD\u03BF \u03C5\u03C0\u03AC\u03C1\u03C7\u03B5\u03B9"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 203673604044910592
-    m_Localized: Google Drive
-    m_Metadata:
-      m_Items: []
-  - m_Id: 203673604107825152
-    m_Localized: "\u0391\u03C0\u03BF\u03C3\u03CD\u03BD\u03B4\u03B5\u03C3\u03B7"
     m_Metadata:
       m_Items: []
   references:

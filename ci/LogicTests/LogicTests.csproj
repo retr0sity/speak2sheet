@@ -7,7 +7,7 @@
     <Unity>$(MSBuildThisFileDirectory)../../Speak2Sheet/Assets/</Unity>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(Unity)script/Core/**/*.cs" />
+    <Compile Include="$(Unity)script/Core/*.cs" />
     <Compile Include="$(Unity)Tests/Editor/*.cs" />
     <Reference Include="$(Unity)Packages/*/lib/*/*.dll" Exclude="$(Unity)Packages/System.*/**" />
     <Reference Include="$(Unity)Plugins/ExcelDataReader*.dll" />

@@ -56,9 +56,6 @@ namespace Speak2Sheet
 
         public override bool IsText(int row, int column) => sheet.GetRow(row)?.GetCell(column)?.CellType == CellType.String;
 
-        public override HashSet<(int row, int column)> FormulaCells()
-            => new HashSet<(int, int)>(sheet.Cast<IRow>().SelectMany(row => row).Where(c => c.CellType == CellType.Formula).Select(c => (c.RowIndex, c.ColumnIndex)));
-
         public override Action Write(int row, int column, object value)
         {
             var sheetRow = sheet.GetRow(row) ?? sheet.CreateRow(row);
