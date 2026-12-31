@@ -262,6 +262,18 @@ MonoBehaviour:
     m_Localized: "\u039A\u03BB\u03B5\u03AF\u03C3\u03B9\u03BC\u03BF"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129581
+    m_Localized: "Speak2Sheet {0}: πρόβλημα"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129582
+    m_Localized: "όχι αυτό της εφαρμογής"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129583
+    m_Localized: "Τι συνέβη;\n\n\nΤι περίμενες να συμβεί;\n\n\nΜη γράψεις ονόματα ή βαθμούς φοιτητών.\n\nSpeak2Sheet {0}\n{1}\nΜοντέλο ομιλίας: {2}\n"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

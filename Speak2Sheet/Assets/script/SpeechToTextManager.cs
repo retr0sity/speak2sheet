@@ -204,6 +204,17 @@ public class SpeechToTextManager : MonoBehaviour
         return Directory.Exists(folder) ? Directory.GetFiles(folder, "*.gguf").FirstOrDefault() ?? "" : "";
     }
 
+    /// <summary>Name of the model if it came with the app; null for one of the user's own.</summary>
+    public string IncludedModel
+    {
+        get
+        {
+            if (!File.Exists(modelPath)) return null;
+            string included = Path.GetFullPath(Path.Combine(Application.streamingAssetsPath, "models"));
+            return Path.GetDirectoryName(Path.GetFullPath(modelPath)) == included ? Path.GetFileNameWithoutExtension(modelPath) : null;
+        }
+    }
+
     /// <summary>Loads the model in the background, so that the first recording does not wait for it.</summary>
     private void LoadEngine()
     {
