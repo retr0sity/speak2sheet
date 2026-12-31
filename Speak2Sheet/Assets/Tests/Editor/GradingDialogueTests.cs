@@ -134,6 +134,38 @@ namespace Speak2Sheet.Tests
             Assert.AreEqual(2, dialogue.Student, "stays for another try");
         }
 
+        [TestCase("Ανιά και μισό")]
+        [TestCase("Dave and a half.")]
+        [TestCase("και μισό")]
+        [TestCase("and a half")]
+        [TestCase("Ανιά μισό")]
+        [TestCase("Καραγιάννη ανιά και μισό")]
+        public void HalfOfAnUnknownGradeIsNotWritten(string transcript)
+        {
+            Say("Καραγιάννη");
+            Expect(transcript, ReplyKind.NoGrade);
+            Expect("εννέα και μισό", ReplyKind.Graded, 2, 9.5);
+        }
+
+        [TestCase("μισό", 0.5)]
+        [TestCase("a half", 0.5)]
+        [TestCase("βάλε του μισό", 0.5)]
+        [TestCase("Καραγιάννη μισό", 0.5)]
+        [TestCase("\u039Dine and a half.", 9.5)] // begins with a Greek Ν
+        [TestCase("\u039Dine", 9)]
+        [TestCase("Tρία", 3)]                      // begins with a Latin T
+        [TestCase("Eπτά και μισό", 7.5)]          // begins with a Latin E
+        [TestCase("Dέκα", 10)]
+        public void HalvesAndMixedAlphabetsAreUnderstood(string transcript, double grade)
+        {
+            Say("Καραγιάννη");
+            Expect(transcript, ReplyKind.Graded, 2, grade);
+        }
+
+        [TestCase("Vασιλική", 2)]
+        [TestCase("\u0392asiliki Karajani", 2)]
+        public void NamesInMixedAlphabetsAreFound(string transcript, int student) => Expect(transcript, ReplyKind.Selected, student);
+
         [Test]
         public void UndoAsksForTheSameStudentAgain()
         {

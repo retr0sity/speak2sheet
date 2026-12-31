@@ -119,7 +119,8 @@ namespace Speak2Sheet
 
         /// <summary>
         /// Reads the grade in a whole sentence. It has to come last, or else "wait two minutes" would be a 2. "Ένα" and
-        /// "one" are ordinary words too ("this one"), so they only count next to words that belong to a grade.
+        /// "one" are ordinary words too ("this one"), and a half may be the rest of a grade that was not understood,
+        /// so they only count next to words that belong to a grade.
         /// </summary>
         public static bool TryParseGradeInSentence(string transcript, out decimal grade)
         {
@@ -130,7 +131,7 @@ namespace Speak2Sheet
             string sentence = string.Join(" ", words);
             if (TryParseOnlyGrade(sentence, out grade)) return true;
             if (!TrySplitGrade(sentence, out string before, out grade)) return false;
-            return grade != 1 || before.Split(' ').Select(Bare).All(word => Requests.Contains(word) || Fillers.Contains(word));
+            return grade != 1 && grade != 0.5m || before.Split(' ').Select(Bare).All(word => Requests.Contains(word) || Fillers.Contains(word));
         }
 
         private static string Bare(string word) => TextNormalizer.Normalize(word).Trim('.', ',', ':', '!', ';');
@@ -143,6 +144,7 @@ namespace Speak2Sheet
             {
                 if (!TryParseOnlyGrade(string.Join(" ", words.Skip(i)), out grade)) continue;
                 if (ExtractIdDigits(string.Join(" ", words.Take(i))) != "") break;
+                if (grade == 0.5m && And.Contains(Bare(words[i - 1]))) break; // half of a grade that was not understood
                 var rest = words.Take(i).ToList();
                 while (rest.Count > 1 && Fillers.Contains(Bare(rest.Last()))) rest.RemoveAt(rest.Count - 1);
                 before = string.Join(" ", rest);
@@ -210,7 +212,11 @@ namespace Speak2Sheet
                     items.Add(new Item(Kind.Separator, spoken ? Spoken : null));
                 }
                 else if (IsHalf(token)) items.Add(new Item(Kind.Half));
-                else if (LeadsToHalf(tokens, i)) { }
+                else if (LeadsToHalf(tokens, i))
+                {
+                    // "and a half" of something that was not understood: like a comma alone
+                    if (And.Contains(token) && (items.Count == 0 || items[items.Count - 1].Kind != Kind.Number)) items.Add(new Item(Kind.Separator, Spoken));
+                }
                 else items.Add(new Item(Kind.Other));
             }
             CloseNumber();
@@ -226,10 +232,12 @@ namespace Speak2Sheet
 
         private static bool IsHalf(string token) => token == "HALF" || Regex.IsMatch(token, "^ΜΙΣ[ΟΙΗΥ]$");
 
+        private static readonly HashSet<string> And = new HashSet<string> { "ΚΑΙ", "ΚΙ", "AND" };
+
         /// <summary>True for the filler in "και μισό" and "and a half".</summary>
         private static bool LeadsToHalf(List<string> tokens, int i)
         {
-            while (i < tokens.Count && (tokens[i] == "ΚΑΙ" || tokens[i] == "ΚΙ" || tokens[i] == "AND" || tokens[i] == "A")) i++;
+            while (i < tokens.Count && (And.Contains(tokens[i]) || tokens[i] == "A")) i++;
             return i < tokens.Count && IsHalf(tokens[i]);
         }
 
