@@ -270,6 +270,30 @@ MonoBehaviour:
     m_Localized: "What happened?\n\n\nWhat did you expect?\n\n\nPlease leave out names and grades of students.\n\nSpeak2Sheet {0}\n{1}\nSpeech model: {2}\n"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129584
+    m_Localized: "Are you speaking Greek?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129585
+    m_Localized: "Are you speaking English?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129586
+    m_Localized: "Switch to Greek"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129587
+    m_Localized: "Switch to English"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129588
+    m_Localized: "Speech language: Greek"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129589
+    m_Localized: "Speech language: English"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
