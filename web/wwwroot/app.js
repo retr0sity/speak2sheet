@@ -75,7 +75,42 @@ function showTexts() {
   $("version").textContent = text("about_version", texts.version);
   showPrompt();
   showStatus();
+  showLanguageCard();
   showSummary();
+}
+
+// Asks whether the other language is being spoken. Goes away by itself, after enough time to notice it.
+const CARD_SECONDS = 15;
+let offered; // "el", "en" or nothing
+let cardTimer;
+
+function offerLanguage(language) {
+  clearTimeout(cardTimer);
+  offered = language;
+  if (offered) cardTimer = setTimeout(offerLanguage, CARD_SECONDS * 1000);
+  showLanguageCard();
+}
+
+function showLanguageCard() {
+  $("languageCard").replaceChildren();
+  if (!offered) return;
+  const button = Object.assign(document.createElement("button"), {
+    className: "button main", textContent: offered === "el" ? text("use_greek") : text("use_english"),
+  });
+  button.onclick = () => {
+    const greek = offered === "el";
+    change("speech", offered);
+    speechLanguageChanged();
+    if (greek) say("now_greek");
+    else say("now_english");
+  };
+  $("languageCard").append(offered === "el" ? text("ask_greek") : text("ask_english"), button);
+}
+
+function speechLanguageChanged() {
+  draft = undefined; // was recognised in the language before
+  session.SpeechLanguageChanged();
+  offerLanguage();
 }
 
 // Short tones, so that somebody looking at the exam paper knows what happened
@@ -194,6 +229,7 @@ async function open(choose) {
   status.isError = false; // it was about the file before
   toldAboutOtherVersion = originalKept = false;
   utterances.length = 0;
+  offerLanguage();
   talk = { student: -1, studentName: "", choosing: false, candidates: [] };
   $("empty").hidden = true;
   $("tableBox").hidden = false;
@@ -433,7 +469,11 @@ async function recognise() {
   try {
     while (utterances.length && from === file) {
       const transcript = await utterances.shift()();
-      if (from === file) carry(JSON.parse(session.Hear(transcript)));
+      if (from !== file) break;
+      const reply = JSON.parse(session.Hear(transcript, settings.speech));
+      carry(reply);
+      if (reply.languageHint === "Show") offerLanguage(settings.speech === "el" ? "en" : "el");
+      else if (reply.languageHint === "Hide") offerLanguage();
     }
   } catch (e) {
     console.error(e);
@@ -534,6 +574,7 @@ form.addEventListener("change", ({ target: { name, type, value, checked } }) => 
   }
   change(name, type === "checkbox" ? checked : value);
   if (name === "language") showTexts();
+  if (name === "speech") speechLanguageChanged();
   if (name === "look") showLook();
   if (name === "handsFree") stopListening();
   if (name === "autoSave" && checked && book?.unsaved) save(false);

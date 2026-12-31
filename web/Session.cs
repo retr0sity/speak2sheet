@@ -17,6 +17,7 @@ public static partial class Session
     private const int SampleRate = 16000;
 
     private static readonly GradingDialogue dialogue = new GradingDialogue();
+    private static readonly LanguageHint languageHint = new LanguageHint();
     private static readonly SpeechSegmenter segmenter = new SpeechSegmenter(SampleRate);
     private static float[] draft;
     private static bool wasDraft;
@@ -51,6 +52,7 @@ public static partial class Session
         stored = content;
         storedChanges = changes;
         dialogue.Reset();
+        languageHint.Reset();
         segmenter.Reset();
 
         var state = State();
@@ -182,15 +184,25 @@ public static partial class Session
     // --- Grading ---
 
     /// <summary>Decides what was said and carries it out in the gradebook.</summary>
+    /// <param name="language">The speech language that is set, "el" or "en".</param>
     [JSExport]
-    internal static string Hear(string transcript)
-        => Carry(dialogue.Hear(transcript, Names(), book.GetColumn(idColumn, firstRow)));
+    internal static string Hear(string transcript, string language)
+    {
+        var reply = dialogue.Hear(transcript, Names(), book.GetColumn(idColumn, firstRow));
+        bool understood = reply.Kind != ReplyKind.None && reply.Kind != ReplyKind.NoGrade && reply.Kind != ReplyKind.NotFound;
+        var result = Carry(reply);
+        result["languageHint"] = languageHint.Hear(transcript, language, understood).ToString();
+        return result.ToJsonString();
+    }
+
+    [JSExport]
+    internal static void SpeechLanguageChanged() => languageHint.Reset();
 
     /// <summary>The user clicked one of the candidates.</summary>
     [JSExport]
-    internal static string Pick(int student) => Carry(dialogue.Pick(student));
+    internal static string Pick(int student) => Carry(dialogue.Pick(student)).ToJsonString();
 
-    private static string Carry(Reply reply)
+    private static JsonObject Carry(Reply reply)
     {
         var result = new JsonObject { ["kind"] = reply.Kind.ToString(), ["heard"] = reply.Heard };
         if (reply.Kind == ReplyKind.Graded)
@@ -213,7 +225,7 @@ public static partial class Session
             ["student"] = student, ["name"] = names[student],
             ["id"] = book.GetText(student + firstRow, idColumn), ["grade"] = book.GetText(student + firstRow, gradeColumn)
         }).ToArray());
-        return result.ToJsonString();
+        return result;
     }
 
     private static List<string> Names()
