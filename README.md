@@ -90,7 +90,7 @@ The app looks for the header row and the ID, name and grade columns by their tit
 
 If a column was not recognised, choose it in **Settings**. Your choice is remembered for that file. You can also set:
 - Which columns are shown in the table
-- The interface language and, separately, the **speech language** (Greek by default)
+- The interface language and, separately, the **speech language** (Greek by default). If you appear to be speaking the other one, the app asks whether to switch
 - The appearance: light, dark, or automatic, which follows Windows
 - Hands-free listening, sounds and automatic saving
 - The speech model
