@@ -173,6 +173,56 @@ namespace Speak2Sheet.Tests
             Assert.AreEqual(6.5, ReadCell(path, Average, GradeColumn).NumericCellValue);
         }
 
+        [TestCase("grades.xls")]
+        [TestCase("formula.xlsx")]
+        public void ShowsFormulaResultsRightAfterAChange(string name)
+        {
+            var workbook = name.EndsWith(".xls") ? (IWorkbook)new HSSFWorkbook() : new XSSFWorkbook();
+            string path = CreateFile(name, workbook);
+            var row = workbook.GetSheetAt(0).GetRow(Ungraded);
+            row.CreateCell(3).SetCellFormula("IF(C2=\"\",\"\",IF(C2>=5,\"Πέρασε\",\"Κόπηκε\"))");
+            row.CreateCell(4).SetCellFormula("DATE(2026,1,C2)");
+            var date = workbook.CreateCellStyle();
+            date.DataFormat = 14;
+            row.GetCell(4).CellStyle = date;
+            row.CreateCell(5).SetCellFormula("1/C2");
+            workbook.GetCreationHelper().CreateFormulaEvaluator().EvaluateAll();
+            using (var stream = File.Create(path)) workbook.Write(stream, true);
+
+            var book = Gradebook.Load(path);
+            Assert.AreEqual("", book.GetText(Ungraded, 3));
+            book.Edit(Ungraded, GradeColumn, "4", true);
+            Assert.AreEqual("Κόπηκε", book.GetText(Ungraded, 3));
+            Assert.AreEqual(5.25.ToString(), book.GetText(Average, GradeColumn));
+            Assert.AreEqual(new System.DateTime(2026, 1, 4).ToString(), book.GetText(Ungraded, 4));
+            Assert.AreEqual(0.25.ToString(), book.GetText(Ungraded, 5));
+
+            book.Save();
+            var saved = Gradebook.Load(path);
+            for (int column = 0; column < book.ColumnCount; column++)
+                CollectionAssert.AreEqual(saved.GetColumn(column, 0), book.GetColumn(column, 0), "as after opening it again");
+
+            book.Edit(Ungraded, GradeColumn, "5", true);
+            Assert.AreEqual("Πέρασε", book.GetText(Ungraded, 3));
+            book.Undo();
+            Assert.AreEqual("Κόπηκε", book.GetText(Ungraded, 3));
+            book.Undo();
+            Assert.AreEqual("", book.GetText(Ungraded, 3));
+            Assert.AreEqual("", book.GetText(Ungraded, 5), "a division by zero");
+        }
+
+        [Test]
+        public void UndoBringsAnOverwrittenFormulaBack()
+        {
+            var book = Gradebook.Load(FilePath);
+            book.Edit(Ungraded, GradeColumn, "9.5", true);
+            book.Edit(Average, GradeColumn, "3", true);
+            book.Undo();
+            Assert.AreEqual("8", book.GetText(Average, GradeColumn));
+            book.Undo();
+            Assert.AreEqual(6.5.ToString(), book.GetText(Average, GradeColumn));
+        }
+
         [Test]
         public void FormulasItDoesNotKnowKeepTheirResult()
         {

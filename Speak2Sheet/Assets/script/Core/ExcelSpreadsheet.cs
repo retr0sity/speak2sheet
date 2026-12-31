@@ -15,7 +15,6 @@ namespace Speak2Sheet
     {
         private readonly IWorkbook workbook;
         private readonly ISheet sheet;
-        private bool edited; // since it was last saved
 
         public ExcelSpreadsheet(byte[] bytes)
         {
@@ -36,22 +35,55 @@ namespace Speak2Sheet
             if (!(workbook is HSSFWorkbook)) return;
             var formulas = Formulas(sheet).Where(c => c.RowIndex < Table.Rows.Count && c.ColumnIndex < Table.Columns.Count).ToList();
             Calculate(formulas.Where(c => c.CachedFormulaResultType == CellType.Numeric && c.NumericCellValue == 0));
-            foreach (var cell in formulas.Where(c => c.CachedFormulaResultType == CellType.String))
-                Table.Rows[cell.RowIndex][cell.ColumnIndex] = cell.StringCellValue;
+            foreach (var cell in formulas.Where(c => c.CachedFormulaResultType == CellType.String)) Show(cell);
         }
 
         private static IEnumerable<ICell> Formulas(ISheet sheet)
             => sheet.Cast<IRow>().SelectMany(row => row).Where(c => c.CellType == CellType.Formula && !c.IsPartOfArrayFormulaGroup);
 
         /// <summary>Updates the stored results. A formula that is not understood here keeps its old one,
-        /// and so do the last ones in huge sheets, because saving must not hold up grading.</summary>
-        private void Calculate(IEnumerable<ICell> formulas)
+        /// and so do the last ones in huge sheets, because this must not hold up grading.</summary>
+        /// <returns>The cells that have another result now.</returns>
+        private List<ICell> Calculate(IEnumerable<ICell> formulas)
         {
+            var changed = new List<ICell>();
             var evaluator = workbook.GetCreationHelper().CreateFormulaEvaluator();
             var time = Stopwatch.StartNew();
             foreach (var cell in formulas.TakeWhile(_ => time.ElapsedMilliseconds < 500))
-                try { evaluator.EvaluateFormulaCell(cell); }
+                try
+                {
+                    object before = Result(cell);
+                    evaluator.EvaluateFormulaCell(cell);
+                    if (!Equals(before, Result(cell))) changed.Add(cell);
+                }
                 catch (Exception) { } // the evaluator throws many kinds for functions and links it does not know
+            return changed;
+        }
+
+        private static object Result(ICell formula)
+        {
+            switch (formula.CachedFormulaResultType)
+            {
+                case CellType.Numeric: return formula.NumericCellValue;
+                case CellType.String: return formula.StringCellValue;
+                case CellType.Boolean: return formula.BooleanCellValue;
+                default: return DBNull.Value; // errors are shown as empty cells
+            }
+        }
+
+        private void Show(ICell formula)
+        {
+            object result = Result(formula);
+            if (result is double number && DateUtil.IsCellDateFormatted(formula)) result = DateUtil.GetJavaDate(number);
+            Table.Rows[formula.RowIndex][formula.ColumnIndex] = result;
+        }
+
+        public override void Recalculate()
+        {
+            // Those on other sheets too: LibreOffice shows the stored results of .xlsx files
+            var changed = Calculate(Enumerable.Range(0, workbook.NumberOfSheets).SelectMany(i => Formulas(workbook.GetSheetAt(i))));
+            foreach (var cell in changed)
+                if (cell.Sheet == sheet && cell.RowIndex < Table.Rows.Count && cell.ColumnIndex < Table.Columns.Count) Show(cell);
         }
 
         public override bool IsText(int row, int column) => sheet.GetRow(row)?.GetCell(column)?.CellType == CellType.String;
@@ -62,15 +94,11 @@ namespace Speak2Sheet
             var restore = CaptureCell(sheetRow, column);
             WriteCell(sheetRow, column, value);
             sheet.ForceFormulaRecalculation = true; // Excel then calculates averages etc. again when it opens the file
-            edited = true;
-            return () => { restore(); edited = true; };
+            return restore;
         }
 
         public override byte[] ToBytes()
         {
-            // LibreOffice shows the stored results of .xlsx files
-            if (edited) Calculate(Enumerable.Range(0, workbook.NumberOfSheets).SelectMany(i => Formulas(workbook.GetSheetAt(i))));
-            edited = false;
             using (var stream = new MemoryStream())
             {
                 workbook.Write(stream, true);

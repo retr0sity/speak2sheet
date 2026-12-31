@@ -106,6 +106,7 @@ namespace Speak2Sheet
 
             undoStack.Push(new Change(row, column, file.Write(row, column, value), table.Rows[row][column]));
             table.Rows[row][column] = value;
+            file.Recalculate();
             HasUnsavedChanges = true;
             return EditOutcome.Applied;
         }
@@ -117,6 +118,7 @@ namespace Speak2Sheet
             var change = undoStack.Pop();
             change.RestoreCell();
             table.Rows[change.Row][change.Column] = change.OldValue;
+            file.Recalculate();
             HasUnsavedChanges = true;
             return true;
         }
