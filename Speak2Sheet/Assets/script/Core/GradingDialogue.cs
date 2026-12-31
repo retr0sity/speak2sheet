@@ -50,6 +50,10 @@ namespace Speak2Sheet
         private static readonly HashSet<string> Yes = new HashSet<string> { "ΝΑΙ", "ΣΩΣΤΑ", "YES", "YEAH", "CORRECT" };
         private static readonly HashSet<string> No = new HashSet<string> { "ΟΧΙ", "NO" };
 
+        // Speech recognition spells words by ear: "Ανέρεση" is "Αναίρεση"
+        private static readonly Dictionary<string, ReplyKind> CommandSounds =
+            Commands.GroupBy(c => Phonetics.Sound(c.Key)).ToDictionary(same => same.Key, same => same.First().Value);
+
         // The place in the list, as said when picking one: ο πρώτος, η δεύτερη, the third
         private static readonly string[][] Places =
         {
@@ -102,12 +106,12 @@ namespace Speak2Sheet
             if (!text.Any(char.IsLetterOrDigit)) return new Reply();
 
             string word = TextNormalizer.Normalize(text);
-            if (Commands.TryGetValue(word, out var command)) return Obey(command);
+            if (IsCommand(word, names, out var command)) return Obey(command);
             if (IsChoosing)
             {
                 int picked = PickedPlace(word);
                 if (picked >= 0) return Pick(candidates[picked]);
-                if (No.Contains(word)) return Obey(ReplyKind.Cancelled);
+                if (SoundsLike(No, word)) return Obey(ReplyKind.Cancelled);
             }
 
             string who = text;
@@ -122,7 +126,7 @@ namespace Speak2Sheet
                 grade = after;
             }
 
-            if (Next.Contains(TextNormalizer.Normalize(who).Trim(' ', '.', ',')))
+            if (SoundsLike(Next, TextNormalizer.Normalize(who).Trim(' ', '.', ',')))
             {
                 int next = NextStudent(names);
                 if (next < 0) return new Reply { Kind = ReplyKind.NotFound, Heard = text };
@@ -150,6 +154,15 @@ namespace Speak2Sheet
             candidates = found.All;
             return new Reply { Kind = ReplyKind.Choose, Candidates = found.All, Heard = text };
         }
+
+        /// <summary>A student called Τέλλος can still be graded, although that sounds like "τέλος".</summary>
+        private static bool IsCommand(string word, IReadOnlyList<string> names, out ReplyKind command)
+            => Commands.TryGetValue(word, out command)
+                || CommandSounds.TryGetValue(Phonetics.Sound(word), out command)
+                    && !names.Any(name => TextNormalizer.Normalize(name).Split(' ').Contains(word));
+
+        private static bool SoundsLike(HashSet<string> words, string word)
+            => words.Contains(word) || words.Any(w => Phonetics.Sound(w) == Phonetics.Sound(word));
 
         private Reply Obey(ReplyKind command)
         {
@@ -193,7 +206,7 @@ namespace Speak2Sheet
 
         private int PickedPlace(string word)
         {
-            if (Yes.Contains(word)) return candidates.Count == 1 ? 0 : -1;
+            if (SoundsLike(Yes, word)) return candidates.Count == 1 ? 0 : -1;
 
             string last = word.Split(' ').Last(); // "το δύο", "number two", "ο πρώτος"
             for (int i = 0; i < Places.Length && i < candidates.Count; i++)
