@@ -274,6 +274,30 @@ MonoBehaviour:
     m_Localized: "Τι συνέβη;\n\n\nΤι περίμενες να συμβεί;\n\n\nΜη γράψεις ονόματα ή βαθμούς φοιτητών.\n\nSpeak2Sheet {0}\n{1}\nΜοντέλο ομιλίας: {2}\n"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129584
+    m_Localized: "Μιλάς ελληνικά;"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129585
+    m_Localized: "Μιλάς αγγλικά;"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129586
+    m_Localized: "Αλλαγή σε ελληνικά"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129587
+    m_Localized: "Αλλαγή σε αγγλικά"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129588
+    m_Localized: "Γλώσσα ομιλίας: ελληνικά"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129589
+    m_Localized: "Γλώσσα ομιλίας: αγγλικά"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
