@@ -102,7 +102,7 @@ namespace Speak2Sheet
 
         public Reply Hear(string transcript, IReadOnlyList<string> names, IReadOnlyList<string> ids)
         {
-            string text = TextNormalizer.RemoveAnnotations(transcript).Trim(' ', '.', ',', '!', '?', ';', '·', '"', '«', '»');
+            string text = TextNormalizer.UseOneAlphabet(TextNormalizer.RemoveAnnotations(transcript)).Trim(' ', '.', ',', '!', '?', ';', '·', '"', '«', '»');
             if (!text.Any(char.IsLetterOrDigit)) return new Reply();
 
             string word = TextNormalizer.Normalize(text);
