@@ -75,11 +75,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 203283845669744640
-    m_Localized: "Choose the file with your students"
+    m_Localized: Choose the file with your students
     m_Metadata:
       m_Items: []
   - m_Id: 203283845678133248
-    m_Localized: "Open a gradebook"
+    m_Localized: Open a gradebook
     m_Metadata:
       m_Items: []
   - m_Id: 203283845757825024
@@ -184,6 +184,18 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 203337622573576193
     m_Localized: What's new
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204414525732581376
+    m_Localized: Report a problem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204414525799690240
+    m_Localized: Email
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204414525799690241
+    m_Localized: GitHub
     m_Metadata:
       m_Items: []
   references:

@@ -183,6 +183,18 @@ MonoBehaviour:
     m_Key: update_news
     m_Metadata:
       m_Items: []
+  - m_Id: 204414525732581376
+    m_Key: report_problem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204414525799690240
+    m_Key: report_email
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204414525799690241
+    m_Key: report_github
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

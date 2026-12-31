@@ -144,6 +144,28 @@ namespace Speak2Sheet.Tests
             Assert.AreEqual(-1, dialogue.Hear("undo", Names, Ids).Student, "the change before that belongs to somebody else");
         }
 
+        [TestCase("Ανέρεση", ReplyKind.Undo)]
+        [TestCase("Αναίρεσι.", ReplyKind.Undo)]
+        [TestCase("Άκειρο", ReplyKind.Cancelled)]
+        [TestCase("Αποθήκευσι", ReplyKind.Save)]
+        [TestCase("Τέλως", ReplyKind.Stop)]
+        [TestCase("Επώμενος", ReplyKind.Selected)]
+        [TestCase("Επώμενος οκτώ", ReplyKind.Graded)]
+        [TestCase("Αναιρεσία", ReplyKind.NotFound)]
+        public void CommandsCountHoweverTheyAreSpelled(string transcript, ReplyKind kind)
+        {
+            Say("Καραγιάννη επτά");
+            Assert.AreEqual(kind, Say(transcript).Kind);
+        }
+
+        [Test]
+        public void ANameThatSoundsLikeACommandIsStillAName()
+        {
+            string[] names = { "Δήμου Μαρία", "Τέλλος Άγγελος" }, ids = { "3120001", "3120002" };
+            Assert.AreEqual(1, dialogue.Hear("Τέλλος", names, ids).Student);
+            Assert.AreEqual(ReplyKind.Stop, dialogue.Hear("Τέλος", names, ids).Kind);
+        }
+
         [Test]
         public void UndoOfATypedChangeAsksForNobody()
         {
