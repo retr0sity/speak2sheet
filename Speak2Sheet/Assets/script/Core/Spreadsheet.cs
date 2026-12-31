@@ -9,7 +9,7 @@ namespace Speak2Sheet
     /// <summary>The first sheet of a file, in the format the file has. Only cells that are written change.</summary>
     internal abstract class Spreadsheet
     {
-        /// <summary>The values as they were when the file was opened.</summary>
+        /// <summary>The values as they were when the file was opened, except for formulas that were calculated again.</summary>
         public DataTable Table { get; protected set; }
 
         /// <summary>Whether a cell holds text, so that a number typed there stays text.</summary>
@@ -18,6 +18,9 @@ namespace Speak2Sheet
         /// <summary>Writes a double, a string, or DBNull to empty the cell.</summary>
         /// <returns>The action that puts the old content back.</returns>
         public abstract Action Write(int row, int column, object value);
+
+        /// <summary>Updates the results of formulas after cells changed, if the format allows it.</summary>
+        public virtual void Recalculate() { }
 
         public abstract byte[] ToBytes();
 
