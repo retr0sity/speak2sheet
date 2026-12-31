@@ -25,6 +25,7 @@ public class SpeechToTextManager : MonoBehaviour
     [SerializeField] private UnsavedDialog unsavedDialog;
     [SerializeField] private Updater updater;
     [SerializeField] private Sounds sounds;
+    [SerializeField] private LanguageCard languageCard;
     [SerializeField] private int maxDurationSec = 60;
     [Tooltip("Hands-free listening stops after this long without speech")]
     [SerializeField] private int maxSilenceSec = 600;
@@ -60,6 +61,7 @@ public class SpeechToTextManager : MonoBehaviour
     private int fileNumber;  // tells results for a file that was closed meanwhile
 
     private readonly GradingDialogue dialogue = new GradingDialogue();
+    private readonly LanguageHint languageHint = new LanguageHint();
 
     // The message on screen, kept so that it can be shown again in another language
     private (string key, object[] args, bool isError) status = ("idle", new object[0], false);
@@ -84,6 +86,7 @@ public class SpeechToTextManager : MonoBehaviour
         speechLanguage = Mathf.Max(0, Array.IndexOf(SpeechLanguages, PlayerPrefs.GetString(SpeechLanguageKey, SpeechLanguages[0])));
         speechLanguages.Show(speechLanguage);
         speechLanguages.Changed += OnSpeechLanguageChanged;
+        languageCard.Accepted += OnOtherLanguageAccepted;
 
         excelLoader.Failed += ShowError;
         excelLoader.Loaded += OnGradebookLoaded;
@@ -176,6 +179,17 @@ public class SpeechToTextManager : MonoBehaviour
     {
         speechLanguage = index;
         PlayerPrefs.SetString(SpeechLanguageKey, SpeechLanguages[index]);
+        draft = null; // was recognised in the language before
+        languageHint.Reset();
+        languageCard.Hide();
+    }
+
+    private void OnOtherLanguageAccepted()
+    {
+        int other = 1 - speechLanguage;
+        speechLanguages.Show(other);
+        OnSpeechLanguageChanged(other);
+        ShowStatus(SpeechLanguages[other] == "el" ? "now_greek" : "now_english");
     }
 
     private void OnHandsFreeChanged(bool on)
@@ -242,6 +256,8 @@ public class SpeechToTextManager : MonoBehaviour
         StopListening();
         utterances.Clear();
         dialogue.Reset();
+        languageHint.Reset();
+        languageCard.Hide();
         ShowDialogue();
 
         // Opening a gradebook is the wish to grade it. Not before the columns are right, though.
@@ -393,7 +409,15 @@ public class SpeechToTextManager : MonoBehaviour
 
     /// <summary>Carries out what was said.</summary>
     private void Carry(string transcript)
-        => Carry(dialogue.Hear(transcript, excelLoader.StudentNames, excelLoader.StudentIds));
+    {
+        var reply = dialogue.Hear(transcript, excelLoader.StudentNames, excelLoader.StudentIds);
+        Carry(reply);
+
+        bool understood = reply.Kind != ReplyKind.None && reply.Kind != ReplyKind.NoGrade && reply.Kind != ReplyKind.NotFound;
+        var advice = languageHint.Hear(transcript, SpeechLanguages[speechLanguage], understood);
+        if (advice == LanguageHint.Advice.Show) languageCard.Offer(SpeechLanguages[speechLanguage] != "el");
+        else if (advice == LanguageHint.Advice.Hide) languageCard.Hide();
+    }
 
     private void Carry(Reply reply)
     {
