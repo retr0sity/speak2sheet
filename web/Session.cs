@@ -191,7 +191,7 @@ public static partial class Session
         var reply = dialogue.Hear(transcript, Names(), book.GetColumn(idColumn, firstRow));
         bool understood = reply.Kind != ReplyKind.None && reply.Kind != ReplyKind.NoGrade && reply.Kind != ReplyKind.NotFound;
         var result = Carry(reply);
-        result["languageHint"] = languageHint.Hear(transcript, language, understood).ToString();
+        result["languageHint"] = languageHint.Hear(transcript, language, understood, Names()).ToString();
         return result.ToJsonString();
     }
 
