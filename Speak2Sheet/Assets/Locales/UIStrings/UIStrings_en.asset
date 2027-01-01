@@ -198,6 +198,22 @@ MonoBehaviour:
     m_Localized: GitHub
     m_Metadata:
       m_Items: []
+  - m_Id: 204868958442516480
+    m_Localized: Text size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204868958513819648
+    m_Localized: Normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204868958513819649
+    m_Localized: Large
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204868958518013952
+    m_Localized: Largest
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
