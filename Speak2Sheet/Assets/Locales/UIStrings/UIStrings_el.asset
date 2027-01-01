@@ -88,8 +88,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 203283845757825024
-    m_Localized: "\u0394\u03B9\u03AC\u03C3\u03C4\u03B7\u03BC\u03B1: \u03AD\u03BD\u03B1\u03C1\u03BE\u03B7
-      \u03BA\u03B1\u03B9 \u03C4\u03AD\u03BB\u03BF\u03C2 \u03B1\u03BA\u03C1\u03CC\u03B1\u03C3\u03B7\u03C2"
+    m_Localized: "Space: έναρξη και τέλος ακρόασης"
     m_Metadata:
       m_Items: []
   - m_Id: 203289822330646528
@@ -184,11 +183,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 203298984255057920
-    m_Localized: "\u03A6\u03C9\u03C4\u03B5\u03B9\u03BD\u03AE"
+    m_Localized: Light
     m_Metadata:
       m_Items: []
   - m_Id: 203298984255057921
-    m_Localized: "\u03A3\u03BA\u03BF\u03CD\u03C1\u03B1"
+    m_Localized: Dark
     m_Metadata:
       m_Items: []
   - m_Id: 203337622464524288
