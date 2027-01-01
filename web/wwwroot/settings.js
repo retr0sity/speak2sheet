@@ -1,7 +1,7 @@
 // Settings kept in this browser.
 const defaults = {
   language: navigator.language.startsWith("el") ? "el" : "en", speech: "el", look: "auto",
-  handsFree: true, sounds: true, autoSave: true, columns: {},
+  handsFree: true, sounds: true, autoSave: true, textSize: "normal", pause: "normal", columns: {},
 };
 
 const load = () => {

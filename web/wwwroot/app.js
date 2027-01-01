@@ -5,7 +5,23 @@ import { change, columnsFor, setColumnsFor, settings } from "./settings.js";
 import { Speech } from "./speech/speech.js";
 
 const $ = (id) => document.getElementById(id);
+
+const SIZES = { normal: 1, large: 1.2, largest: 1.4 };
+
+/** Enlarges the page, and lets it make room like on a smaller screen. */
+function showSize() {
+  const size = SIZES[settings.textSize] ?? 1, width = innerWidth / size, height = innerHeight / size;
+  const { classList, style } = document.documentElement;
+  style.setProperty("--size", size);
+  classList.toggle("compact", width <= 1100);
+  classList.toggle("narrow", width <= 860);
+  classList.toggle("tiny", width <= 360);
+  classList.toggle("low", height <= 680 && width > 860);
+}
+addEventListener("resize", showSize);
+
 const texts = await (await fetch("texts.json")).json();
+showSize();
 const text = (key, ...values) => texts[key][settings.language].replace(/\{(\d)\}/g, (_, i) => values[i]);
 $("prompt").textContent = text("loading_page");
 
@@ -42,6 +58,19 @@ function fail(key, ...values) {
 function showStatus(content = text(status.key, ...status.values)) {
   $("status").textContent = content;
   $("status").classList.toggle("error", status.isError);
+
+  // A grade is large, so that a glance is enough. The sentence is then only for screen readers.
+  const [student, grade, other] = status.values;
+  const graded = {
+    wrote: () => student, rewrote: () => text("grade_was", student, other), guessed: () => text("grade_heard", student, other),
+  }[status.key];
+  $("status").classList.toggle("unseen", Boolean(graded));
+  $("graded").hidden = !graded;
+  if (!graded) return;
+  $("graded").classList.toggle("check", status.key !== "wrote");
+  $("graded").replaceChildren(
+    Object.assign(document.createElement("strong"), { textContent: grade }),
+    Object.assign(document.createElement("span"), { textContent: graded() }));
 }
 
 /** Tells the user what to say next. */
@@ -510,15 +539,19 @@ function carry(reply) {
       say(isListening ? "listening" : "idle");
       selected();
       break;
-    case "Graded":
+    case "Graded": {
       if (reply.outcome === "Rejected") return fail("invalid_grade", reply.grade);
-      if (reply.before === "" || reply.before === reply.grade) say("wrote", reply.who, reply.grade);
-      else say("rewrote", reply.who, reply.grade, reply.before);
+      const replaces = reply.before !== "" && reply.before !== reply.grade;
+      if (replaces) say("rewrote", reply.who, reply.grade, reply.before);
+      else if (reply.isGuess) say("guessed", reply.who, reply.grade, reply.heard);
+      else say("wrote", reply.who, reply.grade);
       refresh();
       showRow(reply.row, "flash");
-      beep(0.07, 660, 990);
+      if (replaces || reply.isGuess) beep(0.055, 880, 587, 880); // deserves a look
+      else beep(0.07, 660, 990);
       if (reply.outcome === "Applied") autoSave();
       return;
+    }
     case "Undo":
       say(reply.undone ? "undone" : "nothing_to_undo");
       refresh();
@@ -549,8 +582,30 @@ function showLook() {
 }
 darkComputer.onchange = showLook;
 
+const PAUSES = { short: 0.6, normal: 0.9, long: 1.5 }; // seconds
+const usePause = () => session.SetPause(PAUSES[settings.pause] ?? PAUSES.normal);
+
+const tabs = [...document.querySelectorAll("[role=tab]")];
+function showTab(chosen) {
+  for (const tab of tabs) {
+    tab.ariaSelected = String(tab === chosen);
+    tab.tabIndex = tab === chosen ? 0 : -1;
+    $(tab.getAttribute("aria-controls")).classList.toggle("shown", tab === chosen);
+  }
+}
+tabs.forEach((tab, i) => {
+  tab.onclick = () => showTab(tab);
+  tab.onkeydown = ({ key }) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[key];
+    if (!step) return;
+    const next = tabs.at((i + step) % tabs.length);
+    showTab(next);
+    next.focus();
+  };
+});
+
 function showSettings() {
-  for (const name of ["language", "speech", "look"]) form.elements[name].value = settings[name];
+  for (const name of ["language", "speech", "look", "textSize", "pause"]) form.elements[name].value = settings[name];
   for (const name of ["handsFree", "sounds", "autoSave"]) form.elements[name].checked = settings[name];
   $("columns").hidden = !book;
   if (book)
@@ -576,12 +631,15 @@ form.addEventListener("change", ({ target: { name, type, value, checked } }) => 
   if (name === "language") showTexts();
   if (name === "speech") speechLanguageChanged();
   if (name === "look") showLook();
+  if (name === "textSize") showSize();
+  if (name === "pause") usePause();
   if (name === "handsFree") stopListening();
   if (name === "autoSave" && checked && book?.unsaved) save(false);
 });
 
 $("settingsButton").onclick = async () => {
   showSettings();
+  showTab(tabs[0]);
   $("settings").showModal();
   $("originalRow").hidden = !await recall("original");
 };
@@ -597,6 +655,7 @@ for (const id of ["settings", "about"]) $(id).addEventListener("pointerdown", (e
 
 showLook();
 showSettings();
+usePause();
 await speech.prepare();
 // Without a graphics card it needs several processor threads, which the browser only allows
 // once the service worker answers for the page. That is from the second time the page loads.

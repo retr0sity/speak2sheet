@@ -40,7 +40,7 @@
       <h2 id="prompt" data-text="loading_page"></h2>
       <p id="hint"></p>
       <button id="record" class="record" data-label="record"><span class="level"></span><span class="spinner"></span><i class="icon microphone"></i></button>
-      <p id="status" role="status"></p>
+      <div class="outcome"><p id="status" role="status"></p><div id="graded" aria-hidden="true" hidden></div></div>
       <ol id="results"></ol>
       <div id="tips">
         <h3 data-text="tips_title"></h3>
@@ -60,24 +60,40 @@
   <dialog id="settings">
     <form method="dialog">
       <h2><span data-text="ID_Settings"></span><button class="button square" data-label="close"><i class="icon close"></i></button></h2>
-      <fieldset><legend data-text="ID_TEXT_Toggle_Lang"></legend>
-        <label><input type="radio" name="language" value="el"><span>Ελληνικά</span></label><label><input type="radio" name="language" value="en"><span>English</span></label></fieldset>
-      <fieldset><legend data-text="speech_language"></legend>
-        <label><input type="radio" name="speech" value="el"><span>Ελληνικά</span></label><label><input type="radio" name="speech" value="en"><span>English</span></label></fieldset>
-      <fieldset><legend data-text="appearance"></legend>
-        <label><input type="radio" name="look" value="auto"><span data-text="look_auto"></span></label><label><input type="radio" name="look" value="light"><span data-text="look_light"></span></label><label><input type="radio" name="look" value="dark"><span data-text="look_dark"></span></label></fieldset>
-      <hr>
-      <label class="row"><span data-text="hands_free"></span><input type="checkbox" name="handsFree"></label>
-      <label class="row"><span data-text="sounds"></span><input type="checkbox" name="sounds"></label>
-      <div id="columns" class="columns">
-        <label><span data-text="ID_Column"></span><select name="id"></select></label>
-        <label><span data-text="ID_Names"></span><select name="name"></select></label>
-        <label><span data-text="ID_Grades"></span><select name="grade"></select></label>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tabGeneral" aria-controls="general" data-text="tab_general"></button>
+        <button type="button" role="tab" id="tabGradebook" aria-controls="gradebook" data-text="tab_gradebook"></button>
+        <button type="button" role="tab" id="tabAccessibility" aria-controls="accessibility" data-text="tab_accessibility"></button>
       </div>
-      <hr>
-      <label class="row" id="autoSaveRow"><span data-text="ID_Autosave"></span><input type="checkbox" name="autoSave"></label>
-      <p id="noDirectSave" data-text="no_direct_save" hidden></p>
-      <div class="row" id="originalRow" hidden><span data-text="original"></span><button type="button" id="original" class="button" data-text="original_get"></button></div>
+      <div class="pages">
+        <div id="general" role="tabpanel" aria-labelledby="tabGeneral">
+          <fieldset><legend data-text="ID_TEXT_Toggle_Lang"></legend>
+            <label><input type="radio" name="language" value="el"><span>Ελληνικά</span></label><label><input type="radio" name="language" value="en"><span>English</span></label></fieldset>
+          <fieldset><legend data-text="speech_language"></legend>
+            <label><input type="radio" name="speech" value="el"><span>Ελληνικά</span></label><label><input type="radio" name="speech" value="en"><span>English</span></label></fieldset>
+          <fieldset><legend data-text="appearance"></legend>
+            <label><input type="radio" name="look" value="auto"><span data-text="look_auto"></span></label><label><input type="radio" name="look" value="light"><span data-text="look_light"></span></label><label><input type="radio" name="look" value="dark"><span data-text="look_dark"></span></label></fieldset>
+          <label class="row"><span data-text="hands_free"></span><input type="checkbox" name="handsFree"></label>
+          <label class="row"><span data-text="sounds"></span><input type="checkbox" name="sounds"></label>
+        </div>
+        <div id="gradebook" role="tabpanel" aria-labelledby="tabGradebook">
+          <div id="columns" class="columns">
+            <label><span data-text="ID_Column"></span><select name="id"></select></label>
+            <label><span data-text="ID_Names"></span><select name="name"></select></label>
+            <label><span data-text="ID_Grades"></span><select name="grade"></select></label>
+          </div>
+          <label class="row" id="autoSaveRow"><span data-text="ID_Autosave"></span><input type="checkbox" name="autoSave"></label>
+          <p id="noDirectSave" data-text="no_direct_save" hidden></p>
+          <div class="row" id="originalRow" hidden><span data-text="original"></span><button type="button" id="original" class="button" data-text="original_get"></button></div>
+        </div>
+        <div id="accessibility" role="tabpanel" aria-labelledby="tabAccessibility">
+          <fieldset><legend data-text="text_size"></legend>
+          <label><input type="radio" name="textSize" value="normal"><span data-text="size_normal"></span></label><label><input type="radio" name="textSize" value="large"><span data-text="size_large"></span></label><label><input type="radio" name="textSize" value="largest"><span data-text="size_largest"></span></label></fieldset>
+          <fieldset><legend data-text="pause"></legend>
+          <label><input type="radio" name="pause" value="short"><span data-text="pause_short"></span></label><label><input type="radio" name="pause" value="normal"><span data-text="pause_normal"></span></label><label><input type="radio" name="pause" value="long"><span data-text="pause_long"></span></label></fieldset>
+          <p data-text="pause_hint"></p>
+        </div>
+      </div>
     </form>
   </dialog>
 

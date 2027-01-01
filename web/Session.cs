@@ -169,6 +169,10 @@ public static partial class Session
         return Bytes(draft);
     }
 
+    /// <summary>How long a silence has to be to end an utterance.</summary>
+    [JSExport]
+    internal static void SetPause(double seconds) => segmenter.PauseSeconds = seconds;
+
     [JSExport]
     internal static bool IsSpeaking() => segmenter.IsSpeaking;
 
@@ -212,6 +216,7 @@ public static partial class Session
             result["who"] = Names()[reply.Student];
             result["before"] = book.GetText(reply.Student + firstRow, gradeColumn);
             result["grade"] = grade;
+            result["isGuess"] = reply.IsGuess;
             result["outcome"] = Write(reply.Student, gradeColumn, grade);
         }
         else if (reply.Kind == ReplyKind.Undo) result["undone"] = Undo();
