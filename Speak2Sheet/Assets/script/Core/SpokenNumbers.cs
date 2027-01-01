@@ -52,11 +52,13 @@ namespace Speak2Sheet
             {"FIFTY", 50}, {"SIXTY", 60}, {"SEVENTY", 70}, {"EIGHTY", 80}, {"NINETY", 90},
         };
 
+        private static readonly HashSet<string> EnglishInGreek = new HashSet<string> { "ΣΙΞ", "ΣΕΒΕΝ", "ΦΑΙΒ", "ΝΑΙΝ" };
+
         // Left out: mishearings and short forms that sound like ordinary words, such as "try" and "trees"
-        private static readonly HashSet<string> OnlyBySpelling = new HashSet<string> { "ΒΙΩ", "ΒΙΟ", "ΤΡΙ", "ΤΡΙΕ", "ΤΡΕΙΣ", "ΣΙΞ", "ΣΕΒΕΝ", "ΦΑΙΒ", "ΝΑΙΝ" };
+        private static readonly HashSet<string> OnlyBySpelling = new HashSet<string> { "ΒΙΩ", "ΒΙΟ", "ΤΡΙ", "ΤΡΙΕ", "ΤΡΕΙΣ" };
 
         private static readonly Dictionary<string, string> Sounds = Words.Keys
-            .Where(word => TextNormalizer.IsGreek(word[0]) && !OnlyBySpelling.Contains(word))
+            .Where(word => TextNormalizer.IsGreek(word[0]) && !OnlyBySpelling.Contains(word) && !EnglishInGreek.Contains(word))
             .GroupBy(Phonetics.Sound).ToDictionary(same => same.Key, same => same.First());
 
         private const string HalfSound = "MISI";
@@ -102,12 +104,19 @@ namespace Speak2Sheet
             return close.Select(half => Words[half.Substring(0, half.Length - 4)]).Distinct().Count() == 1 ? close[0] : null;
         }
 
-        /// <summary>Whether a word said while grading is certainly English, like "seven" or "please".</summary>
-        public static bool IsEnglish(string word)
+        /// <summary>"Seven", also when it was written in Greek letters: "Σέβεν".</summary>
+        public static bool IsEnglishNumber(string word)
         {
-            string bare = Bare(TextNormalizer.UseOneAlphabet(word));
-            return bare.Length > 2 && bare.All(TextNormalizer.IsLatin)
-                && (Words.ContainsKey(bare) || bare == "POINT" || bare == "HALF" || Fillers.Contains(bare) || Requests.Contains(bare) || Thanks.Contains(bare));
+            string bare = Bare(word);
+            return bare.Length > 2 && Words.ContainsKey(bare) && (TextNormalizer.IsLatin(bare[0]) || EnglishInGreek.Contains(bare));
+        }
+
+        /// <summary>"Επτά", also when it was written in Latin letters: "Epta".</summary>
+        public static bool IsGreekNumber(string word)
+        {
+            string bare = Bare(word);
+            if (bare.Length < 3 || bare == "ΕΝΝΟΙΑ" || EnglishInGreek.Contains(bare)) return false;
+            return Words.ContainsKey(bare) ? TextNormalizer.IsGreek(bare[0]) : NumberThatSoundsLike(Phonetics.Sound(bare)) != null;
         }
 
         /// <summary>

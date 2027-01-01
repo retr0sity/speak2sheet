@@ -165,7 +165,8 @@ namespace Speak2Sheet
                 || CommandSounds.TryGetValue(Phonetics.Sound(word), out command)
                     && !IsName(word, names);
 
-        private static bool IsName(string word, IReadOnlyList<string> names)
+        /// <param name="word">Normalized, see <see cref="TextNormalizer"/>.</param>
+        public static bool IsName(string word, IReadOnlyList<string> names)
             => names.Any(name => TextNormalizer.Normalize(name).Split(' ').Contains(word));
 
         /// <summary>

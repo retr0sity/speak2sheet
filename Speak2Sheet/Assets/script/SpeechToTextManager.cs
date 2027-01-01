@@ -414,7 +414,7 @@ public class SpeechToTextManager : MonoBehaviour
         Carry(reply);
 
         bool understood = reply.Kind != ReplyKind.None && reply.Kind != ReplyKind.NoGrade && reply.Kind != ReplyKind.NotFound;
-        var advice = languageHint.Hear(transcript, SpeechLanguages[speechLanguage], understood);
+        var advice = languageHint.Hear(transcript, SpeechLanguages[speechLanguage], understood, excelLoader.StudentNames);
         if (advice == LanguageHint.Advice.Show) languageCard.Offer(SpeechLanguages[speechLanguage] != "el");
         else if (advice == LanguageHint.Advice.Hide) languageCard.Hide();
     }
