@@ -214,6 +214,38 @@ MonoBehaviour:
     m_Localized: Largest
     m_Metadata:
       m_Items: []
+  - m_Id: 204870064346263552
+    m_Localized: General
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064396595200
+    m_Localized: Gradebook
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064396595201
+    m_Localized: Accessibility
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064417566720
+    m_Localized: Pause that ends a sentence
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064417566721
+    m_Localized: Short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064421761024
+    m_Localized: Normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064421761025
+    m_Localized: Long
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064425955328
+    m_Localized: Choose a long pause if the app cuts you off while you are speaking
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
