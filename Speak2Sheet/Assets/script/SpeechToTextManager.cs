@@ -152,8 +152,9 @@ public class SpeechToTextManager : MonoBehaviour
     {
         status = (key, args, isError);
         panel.ShowStatus(Texts.Get(key, args), isError);
-        if (key == "wrote") panel.ShowGrade((string)args[1], (string)args[0]);
-        else if (key == "rewrote") panel.ShowGrade((string)args[1], Texts.Get("grade_was", args[0], args[2]));
+        if (key == "wrote") panel.ShowGrade((string)args[1], (string)args[0], false);
+        else if (key == "rewrote") panel.ShowGrade((string)args[1], Texts.Get("grade_was", args[0], args[2]), true);
+        else if (key == "guessed") panel.ShowGrade((string)args[1], Texts.Get("grade_heard", args[0], args[2]), true);
     }
 
     /// <summary>Tells the user what to say next.</summary>
@@ -446,7 +447,7 @@ public class SpeechToTextManager : MonoBehaviour
                 sounds.Selected();
                 break;
             case ReplyKind.Graded:
-                WriteGrade(RowOf(reply.Student), reply.Grade);
+                WriteGrade(RowOf(reply.Student), reply.Grade, reply.IsGuess ? reply.Heard : null);
                 return;
             case ReplyKind.Undo:
                 bool undone = excelLoader.Undo();
@@ -489,19 +490,24 @@ public class SpeechToTextManager : MonoBehaviour
                 picked => Carry(dialogue.Pick(picked)));
     }
 
-    private void WriteGrade(int row, decimal value)
+    /// <param name="guessedFrom">What was heard, if that only sounds like the grade.</param>
+    private void WriteGrade(int row, decimal value, string guessedFrom)
     {
         string name = excelLoader.StudentName(row);
         string before = excelLoader.GetCellValue(row, excelLoader.GradeColumnIndex);
         string grade = value.ToString("0.##", CultureInfo.InvariantCulture);
 
         ShowDialogue();
-        if (before == "" || before == grade) ShowStatus("wrote", name, grade);
-        else ShowStatus("rewrote", name, grade, before);
+        bool replaces = before != "" && before != grade;
+        if (replaces) ShowStatus("rewrote", name, grade, before);
+        else if (guessedFrom != null) ShowStatus("guessed", name, grade, guessedFrom);
+        else ShowStatus("wrote", name, grade);
 
         // May replace the message with an error, for example when saving fails
         if (!excelLoader.UpdateCell(row, excelLoader.GradeColumnIndex, grade)) return;
         excelLoader.ShowGrade(row);
-        if (!status.isError) sounds.Written();
+        if (status.isError) return;
+        if (replaces || guessedFrom != null) sounds.Check();
+        else sounds.Written();
     }
 }
