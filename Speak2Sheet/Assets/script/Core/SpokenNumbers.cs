@@ -42,12 +42,65 @@ namespace Speak2Sheet
             {"ΠΕΝΤΑΚΟΣΙΑ", 500}, {"ΕΞΑΚΟΣΙΑ", 600}, {"ΕΠΤΑΚΟΣΙΑ", 700}, {"ΕΦΤΑΚΟΣΙΑ", 700},
             {"ΟΚΤΑΚΟΣΙΑ", 800}, {"ΟΧΤΑΚΟΣΙΑ", 800}, {"ΕΝΝΙΑΚΟΣΙΑ", 900}, {"ΕΝΝΕΑΚΟΣΙΑ", 900},
 
+            // English words written in Greek letters
+            {"ΣΙΞ", 6}, {"ΣΕΒΕΝ", 7}, {"ΦΑΙΒ", 5}, {"ΝΑΙΝ", 9},
+
             {"ZERO", 0}, {"ONE", 1}, {"TWO", 2}, {"THREE", 3}, {"FOUR", 4}, {"FIVE", 5}, {"SIX", 6},
             {"SEVEN", 7}, {"EIGHT", 8}, {"NINE", 9}, {"TEN", 10}, {"ELEVEN", 11}, {"TWELVE", 12},
             {"THIRTEEN", 13}, {"FOURTEEN", 14}, {"FIFTEEN", 15}, {"SIXTEEN", 16}, {"SEVENTEEN", 17},
             {"EIGHTEEN", 18}, {"NINETEEN", 19}, {"TWENTY", 20}, {"THIRTY", 30}, {"FORTY", 40},
             {"FIFTY", 50}, {"SIXTY", 60}, {"SEVENTY", 70}, {"EIGHTY", 80}, {"NINETY", 90},
         };
+
+        // Left out: mishearings and short forms that sound like ordinary words, such as "try" and "trees"
+        private static readonly HashSet<string> OnlyBySpelling = new HashSet<string> { "ΒΙΩ", "ΒΙΟ", "ΤΡΙ", "ΤΡΙΕ", "ΤΡΕΙΣ", "ΣΙΞ", "ΣΕΒΕΝ", "ΦΑΙΒ", "ΝΑΙΝ" };
+
+        private static readonly Dictionary<string, string> Sounds = Words.Keys
+            .Where(word => TextNormalizer.IsGreek(word[0]) && !OnlyBySpelling.Contains(word))
+            .GroupBy(Phonetics.Sound).ToDictionary(same => same.Key, same => same.First());
+
+        private const string HalfSound = "MISI";
+        private static readonly Dictionary<string, string> HalfSounds = Sounds
+            .Where(number => Words[number.Value] <= 10)
+            .ToDictionary(number => number.Key + HalfSound, number => number.Value + "ΜΙΣΙ");
+
+        /// <summary>
+        /// Speech recognition spells words by ear and may use the wrong letters for it: "Epta" is "επτά" and "Octomycy"
+        /// is "οκτώμισι". Gives Greek number words their usual spelling and leaves everything else as it is.
+        /// </summary>
+        /// <param name="isName">Whether a normalized word belongs to a student, who may be called Ένια.</param>
+        public static string SpellBySound(string transcript, System.Func<string, bool> isName)
+        {
+            var parts = Regex.Split(transcript ?? "", @"(\p{L}+)"); // the words are at the odd places
+            for (int i = 1; i < parts.Length; i += 2)
+            {
+                string word = TextNormalizer.Normalize(parts[i]);
+                if (word == "ΕΝΝΟΙΑ" || isName(word) || Expand(word).All(Words.ContainsKey)) continue;
+                parts[i] = NumberThatSoundsLike(Phonetics.Sound(word)) ?? parts[i];
+            }
+
+            // "misi" and "komma" are only part of a grade next to a number
+            bool IsNumberAt(int i) => i > 0 && i < parts.Length && IsNumber(TextNormalizer.Normalize(parts[i]));
+            string SoundAt(int i) => i > 0 && i < parts.Length ? Phonetics.Sound(TextNormalizer.Normalize(parts[i])) : "";
+            for (int i = 3; i < parts.Length; i += 2)
+            {
+                string sound = SoundAt(i);
+                if (sound == "KOMA" && IsNumberAt(i - 2) && IsNumberAt(i + 2)) parts[i] = "ΚΟΜΜΑ";
+                if (sound != HalfSound && sound != "MISO") continue;
+                if (IsNumberAt(i - 2)) parts[i] = "ΜΙΣΟ";
+                else if (SoundAt(i - 2) == "KE" && IsNumberAt(i - 4)) (parts[i - 2], parts[i]) = ("ΚΑΙ", "ΜΙΣΟ");
+            }
+            return string.Concat(parts);
+        }
+
+        private static string NumberThatSoundsLike(string sound)
+        {
+            if (Sounds.TryGetValue(sound, out string word) || HalfSounds.TryGetValue(sound, out word)) return word;
+            if (sound.Length < HalfSound.Length + 3) return null;
+            // Nothing else sounds nearly like "οκτώμισι", so one sound may be off there
+            var close = HalfSounds.Where(half => StudentMatcher.Levenshtein(half.Key, sound) <= 1).Select(half => half.Value).ToList();
+            return close.Select(half => Words[half.Substring(0, half.Length - 4)]).Distinct().Count() == 1 ? close[0] : null;
+        }
 
         /// <summary>
         /// Joins every number in the transcript into one digit string:
