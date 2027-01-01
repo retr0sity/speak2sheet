@@ -152,6 +152,8 @@ public class SpeechToTextManager : MonoBehaviour
     {
         status = (key, args, isError);
         panel.ShowStatus(Texts.Get(key, args), isError);
+        if (key == "wrote") panel.ShowGrade((string)args[1], (string)args[0]);
+        else if (key == "rewrote") panel.ShowGrade((string)args[1], Texts.Get("grade_was", args[0], args[2]));
     }
 
     /// <summary>Tells the user what to say next.</summary>
