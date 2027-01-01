@@ -10,7 +10,9 @@ namespace Speak2Sheet.Tests
         private const int Rate = 16000;
 
         /// <summary>Parts of (seconds, loudness of the voice), over steady noise, fed in uneven blocks like a microphone.</summary>
-        private static List<float[]> Hear(double noise, params (double seconds, double voice)[] parts)
+        private static List<float[]> Hear(double noise, params (double seconds, double voice)[] parts) => Hear(noise, null, parts);
+
+        private static List<float[]> Hear(double noise, double? pause, (double seconds, double voice)[] parts)
         {
             var random = new Random(1);
             var signal = new List<float>();
@@ -19,6 +21,7 @@ namespace Speak2Sheet.Tests
                     signal.Add((float)(noise * (random.NextDouble() * 2 - 1) + voice * Math.Sin(i * 0.1)));
 
             var segmenter = new SpeechSegmenter(Rate);
+            if (pause.HasValue) segmenter.PauseSeconds = pause.Value;
             var found = new List<float[]>();
             for (int at = 0; at < signal.Count;)
             {
@@ -42,6 +45,14 @@ namespace Speak2Sheet.Tests
         [Test]
         public void KeepsWordsWithAShortPauseTogether()
             => Assert.AreEqual(1, Hear(0.002, (1, 0), (0.5, 0.2), (0.5, 0), (0.5, 0.2), (1.5, 0)).Count);
+
+        [TestCase(0.6, 0.75, 2)]
+        [TestCase(0.9, 0.75, 1)]
+        [TestCase(0.9, 1.2, 2)]
+        [TestCase(1.5, 1.2, 1)]
+        [TestCase(1.5, 1.8, 2)]
+        public void TheChosenPauseEndsAnUtterance(double pause, double silence, int expected)
+            => Assert.AreEqual(expected, Hear(0.002, pause, new[] { (1, 0), (0.5, 0.2), (silence, 0), (0.5, 0.2), (2, 0.0) }).Count);
 
         [Test]
         public void OffersADraftBeforeThePauseIsOver()

@@ -10,6 +10,8 @@ public class VoicePanel : MonoBehaviour
     [SerializeField] private TMP_Text promptText;
     [SerializeField] private TMP_Text hintText;
     [SerializeField] private TMP_Text statusText;
+    [SerializeField] private TMP_Text gradeText; // the grade that was just written, large enough for a glance
+    [SerializeField] private TMP_Text gradedText; // and whose it is
     [SerializeField] private Image[] steps; // student, grade
 
     [SerializeField] private GameObject tips; // what can be said, shown while there are no results
@@ -30,6 +32,11 @@ public class VoicePanel : MonoBehaviour
     private bool isListening, isBusy;
     private float level;
 
+    // In a low panel the microphone shrinks, so that the results below it still have room
+    private const float Low = 800, SmallMicrophone = 0.6f, MicrophoneUp = 55, BelowUp = 92;
+    private bool isLow;
+    private float microphoneScale = 1, tipsHeight;
+
     public event Action RecordClicked;
 
     /// <summary>Whether something in the panel moves at the moment.</summary>
@@ -49,9 +56,34 @@ public class VoicePanel : MonoBehaviour
     private void Update()
     {
         level = Mathf.Lerp(level, isListening ? Level : 0, Time.unscaledDeltaTime * 12);
-        levelRing.rectTransform.localScale = Vector3.one * (1 + 0.45f * level);
+        levelRing.rectTransform.localScale = Vector3.one * (microphoneScale * (1 + 0.45f * level));
         if (isBusy)
             spinner.rectTransform.Rotate(0, 0, -300 * Time.unscaledDeltaTime);
+    }
+
+    private void LateUpdate()
+    {
+        var panel = (RectTransform)transform;
+        if (isLow != panel.rect.height < Low)
+        {
+            isLow = !isLow;
+            microphoneScale = isLow ? SmallMicrophone : 1;
+            foreach (var part in new[] { levelRing.rectTransform, spinner.rectTransform, (RectTransform)recordButton.transform })
+            {
+                part.localScale = Vector3.one * microphoneScale;
+                part.anchoredPosition += new Vector2(0, isLow ? MicrophoneUp : -MicrophoneUp);
+            }
+            var up = new Vector2(0, isLow ? BelowUp : -BelowUp);
+            foreach (var text in new[] { statusText, gradeText, gradedText }) text.rectTransform.anchoredPosition += up;
+            ((RectTransform)results.transform).offsetMax += up;
+            ((RectTransform)tips.transform).offsetMax += up;
+        }
+
+        // No half lines: a tip that does not fit is left out
+        float height = ((RectTransform)tips.transform).rect.height;
+        if (Mathf.Approximately(height, tipsHeight)) return;
+        tipsHeight = height;
+        foreach (RectTransform tip in tips.transform) tip.gameObject.SetActive(-tip.offsetMin.y <= height);
     }
 
     public void SetListening(bool on)
@@ -82,8 +114,20 @@ public class VoicePanel : MonoBehaviour
 
     public void ShowStatus(string text, bool isError)
     {
+        statusText.enabled = true;
+        gradeText.text = gradedText.text = "";
         statusText.text = text;
         statusText.color = isError ? Theme.Get(Tone.ErrorOnForest) : Theme.Get(Tone.CreamSoft);
+    }
+
+    /// <summary>Shows a grade that was just written in place of a message, until the next one.</summary>
+    /// <param name="check">Whether it deserves a look.</param>
+    public void ShowGrade(string grade, string student, bool check)
+    {
+        statusText.enabled = false;
+        gradeText.text = grade;
+        gradeText.color = check ? Theme.Get(Tone.ErrorOnForest) : Theme.Get(Tone.Mint);
+        gradedText.text = student;
     }
 
     public void ClearResults()

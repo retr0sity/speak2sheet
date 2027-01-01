@@ -71,14 +71,19 @@ namespace Speak2Sheet
         /// is "οκτώμισι". Gives Greek number words their usual spelling and leaves everything else as it is.
         /// </summary>
         /// <param name="isName">Whether a normalized word belongs to a student, who may be called Ένια.</param>
-        public static string SpellBySound(string transcript, System.Func<string, bool> isName)
+        /// <param name="guessed">Whether a number was in the wrong alphabet or not quite right. Another Greek spelling of the same sounds is none.</param>
+        public static string SpellBySound(string transcript, System.Func<string, bool> isName, out bool guessed)
         {
+            guessed = false;
             var parts = Regex.Split(transcript ?? "", @"(\p{L}+)"); // the words are at the odd places
             for (int i = 1; i < parts.Length; i += 2)
             {
                 string word = TextNormalizer.Normalize(parts[i]);
                 if (word == "ΕΝΝΟΙΑ" || isName(word) || Expand(word).All(Words.ContainsKey)) continue;
-                parts[i] = NumberThatSoundsLike(Phonetics.Sound(word)) ?? parts[i];
+                string sound = Phonetics.Sound(word), number = NumberThatSoundsLike(sound);
+                if (number == null) continue;
+                guessed |= TextNormalizer.IsLatin(word[0]) || Phonetics.Sound(number) != sound;
+                parts[i] = number;
             }
 
             // "misi" and "komma" are only part of a grade next to a number

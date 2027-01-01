@@ -291,6 +291,38 @@ MonoBehaviour:
     m_Key: now_english
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129590
+    m_Key: email_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129591
+    m_Key: email_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129592
+    m_Key: email_program
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129593
+    m_Key: email_copy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129594
+    m_Key: email_copied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129595
+    m_Key: grade_was
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129596
+    m_Key: guessed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129597
+    m_Key: grade_heard
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

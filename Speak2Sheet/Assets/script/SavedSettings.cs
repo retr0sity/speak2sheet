@@ -32,6 +32,20 @@ public static class SavedSettings
         set => PlayerPrefs.SetInt("Look", (int)value);
     }
 
+    /// <summary>0 is normal, 2 the largest.</summary>
+    public static int TextSize
+    {
+        get => Mathf.Clamp(PlayerPrefs.GetInt("TextSize", 0), 0, 2);
+        set => PlayerPrefs.SetInt("TextSize", value);
+    }
+
+    /// <summary>How long a silence ends a sentence: 0 is short, 1 normal, 2 long.</summary>
+    public static int Pause
+    {
+        get => Mathf.Clamp(PlayerPrefs.GetInt("Pause", 1), 0, 2);
+        set => PlayerPrefs.SetInt("Pause", value);
+    }
+
     /// <summary>The gradebook opened last, offered when the app starts.</summary>
     public static string LastFile
     {
