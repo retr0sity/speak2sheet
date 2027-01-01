@@ -102,6 +102,14 @@ namespace Speak2Sheet
             return close.Select(half => Words[half.Substring(0, half.Length - 4)]).Distinct().Count() == 1 ? close[0] : null;
         }
 
+        /// <summary>Whether a word said while grading is certainly English, like "seven" or "please".</summary>
+        public static bool IsEnglish(string word)
+        {
+            string bare = Bare(TextNormalizer.UseOneAlphabet(word));
+            return bare.Length > 2 && bare.All(TextNormalizer.IsLatin)
+                && (Words.ContainsKey(bare) || bare == "POINT" || bare == "HALF" || Fillers.Contains(bare) || Requests.Contains(bare) || Thanks.Contains(bare));
+        }
+
         /// <summary>
         /// Joins every number in the transcript into one digit string:
         /// "ένα τριάντα εφτά" => "137", "2.30.1" => "2301". Empty if there are none.

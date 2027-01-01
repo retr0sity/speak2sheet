@@ -12,6 +12,7 @@ namespace Speak2Sheet
         public enum Advice { None, Show, Hide }
 
         private const int Misses = 2;
+        private const int EnoughWords = 3;
         private int misses;
         private bool wasShown;
 
@@ -31,11 +32,13 @@ namespace Speak2Sheet
             int greek = words.Count(more => more > 0), latin = words.Count(more => more < 0);
             if (greek + latin == 0) return Advice.None; // "7.5" can be any language
 
-            // Greek speech often keeps some English words when English is set, but not the other way round
-            bool isOther = language == "el" ? latin > greek : text.Any(TextNormalizer.IsGreek);
+            // Greek speech often keeps some English words when English is set. With Greek set, single Greek words are
+            // sometimes written in Latin letters ("Epta"), so those only count as English if there are several or a known one.
+            bool mayBeOther = language == "el" ? latin > greek : text.Any(TextNormalizer.IsGreek);
+            bool isOther = mayBeOther && (language != "el" || latin >= EnoughWords || text.Split(' ').Any(SpokenNumbers.IsEnglish));
             if (understood)
             {
-                if (isOther) return Advice.None;
+                if (mayBeOther) return Advice.None;
                 misses = 0;
                 return Advice.Hide;
             }
