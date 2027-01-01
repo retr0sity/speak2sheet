@@ -162,6 +162,115 @@ namespace Speak2Sheet.Tests
             Expect(transcript, ReplyKind.Graded, 2, grade);
         }
 
+        [TestCase("Στοπ στοπ")]
+        [TestCase("Stop, stop.")]
+        [TestCase("Στοπ τώρα")]
+        [TestCase("Stop please")]
+        [TestCase("Σταμάτα")]
+        [TestCase("Καραγιάννη στοπ")]
+        [TestCase("Παπαδόπουλος επτά, στοπ.")]
+        [TestCase("Επτά κόμμα στοπ")]
+        public void StopWorksInTheMiddleOfSomethingElse(string transcript)
+        {
+            Say("Δήμου");
+            Expect(transcript, ReplyKind.Stop);
+            Expect("επτά", ReplyKind.Graded, 3, 7);
+        }
+
+        [TestCase("Ανεραιρε")] // what a tester got
+        [TestCase("Ανερέρε.")]
+        [TestCase("Anerere")]
+        [TestCase("Αναίρεσε")]
+        [TestCase("Αν έρεση")]
+        [TestCase("Αναίρεση, αναίρεση")]
+        public void NearMissesOfUndoCount(string transcript)
+        {
+            Say("Καραγιάννη");
+            Expect("επτά", ReplyKind.Graded, 2, 7);
+            Expect(transcript, ReplyKind.Undo, 2);
+        }
+
+        [TestCase("Ανεργία")]
+        [TestCase("Άνεργος")]
+        [TestCase("Άνεση")]
+        [TestCase("Ανέβηκε")]
+        [TestCase("Αίρεση")]
+        [TestCase("Ανέρχεται")]
+        public void OtherWordsUndoNothing(string transcript)
+        {
+            Say("Καραγιάννη");
+            Assert.AreNotEqual(ReplyKind.Undo, Say(transcript).Kind);
+        }
+
+        [Test]
+        public void AStudentWithANameLikeUndoCanBeChosen()
+            => Assert.AreEqual(ReplyKind.Selected, new GradingDialogue().Hear("Ανερέσης", new[] { "Ανερέσης Πέτρος", "Δήμου Μαρία" }, new[] { "1001", "1002" }).Kind);
+
+        [TestCase("Στοπάκη")]
+        [TestCase("Στο παράθυρο")]
+        [TestCase("Δεν είναι αυτό το τέλος")]
+        public void OtherWordsDoNotStop(string transcript)
+        {
+            Say("Καραγιάννη");
+            Assert.AreNotEqual(ReplyKind.Stop, Say(transcript).Kind);
+        }
+
+        // The first three are what testers got
+        [TestCase("Octomycy", 8.5)]
+        [TestCase("Oktomysy", 8.5)]
+        [TestCase("Οκτόμυσι", 8.5)]
+        [TestCase("Octomisa", 8.5)]
+        [TestCase("Eftamisi.", 7.5)]
+        [TestCase("Οκτώ μυσί", 8.5)]
+        [TestCase("Epta ke misi", 7.5)]
+        [TestCase("Epta komma pente", 7.5)]
+        [TestCase("Epta.", 7)]
+        [TestCase("Efta", 7)]
+        [TestCase("Σέβεν", 7)]
+        [TestCase("Ennea.", 9)]
+        [TestCase("Enya.", 9)]
+        [TestCase("Octo.", 8)]
+        [TestCase("Dio", 2)]
+        [TestCase("Ena.", 1)]
+        [TestCase("Deka", 10)]
+        public void NumbersCountByTheirSound(string transcript, double grade)
+        {
+            Say("Καραγιάννη");
+            Expect(transcript, ReplyKind.Graded, 2, grade);
+        }
+
+        [TestCase("Let me try")]
+        [TestCase("Missy")]
+        [TestCase("miso")]
+        [TestCase("Δεν καταλαβαίνω την έννοια")]
+        [TestCase("coma")]
+        public void WordsThatOnlySoundSimilarAreNoGrades(string transcript)
+        {
+            Say("Καραγιάννη");
+            Expect(transcript, ReplyKind.NoGrade);
+        }
+
+        [Test]
+        public void NamesThatSoundLikeNumbersStayNames()
+        {
+            var people = new[] { "Παπαδοπούλου Ένοια", "Παπαδοπούλου Άννα", "Enea Rossi" };
+            var numbers = new[] { "1001", "1002", "1003" };
+            Assert.AreEqual(0, new GradingDialogue().Hear("Παπαδοπούλου Ένοια", people, numbers).Student);
+            Assert.AreEqual(2, new GradingDialogue().Hear("Rossi Enea", people, numbers).Student);
+        }
+
+        [TestCase("Ena", 0)]
+        [TestCase("To ena.", 0)]
+        [TestCase("Dio", 1)]
+        [TestCase("To dio", 1)]
+        [TestCase("Protos", 0)]
+        [TestCase("O defteros", 1)]
+        public void PicksFromTheListBySound(string transcript, int student)
+        {
+            Expect("Παπαδόπουλος", ReplyKind.Choose);
+            Expect(transcript, ReplyKind.Selected, student);
+        }
+
         [TestCase("Vασιλική", 2)]
         [TestCase("\u0392asiliki Karajani", 2)]
         public void NamesInMixedAlphabetsAreFound(string transcript, int student) => Expect(transcript, ReplyKind.Selected, student);

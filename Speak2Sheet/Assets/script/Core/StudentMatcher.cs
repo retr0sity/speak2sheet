@@ -168,7 +168,7 @@ namespace Speak2Sheet
 
         private static string Digits(string text) => Regex.Replace(text ?? "", "[^0-9]", "");
 
-        private static int Levenshtein(string s, string t)
+        internal static int Levenshtein(string s, string t)
         {
             var previous = Enumerable.Range(0, t.Length + 1).ToArray();
             for (int i = 1; i <= s.Length; i++)

@@ -43,7 +43,7 @@ namespace Speak2Sheet
             { "ΑΝΑΙΡΕΣΗ", ReplyKind.Undo }, { "UNDO", ReplyKind.Undo },
             { "ΑΚΥΡΟ", ReplyKind.Cancelled }, { "ΑΚΥΡΩΣΗ", ReplyKind.Cancelled }, { "CANCEL", ReplyKind.Cancelled },
             { "ΑΠΟΘΗΚΕΥΣΗ", ReplyKind.Save }, { "SAVE", ReplyKind.Save },
-            { "ΣΤΟΠ", ReplyKind.Stop }, { "ΤΕΛΟΣ", ReplyKind.Stop }, { "STOP", ReplyKind.Stop }
+            { "ΣΤΟΠ", ReplyKind.Stop }, { "ΣΤΑΜΑΤΑ", ReplyKind.Stop }, { "ΤΕΛΟΣ", ReplyKind.Stop }, { "STOP", ReplyKind.Stop }
         };
 
         private static readonly HashSet<string> Next = new HashSet<string> { "ΕΠΟΜΕΝΟΣ", "ΕΠΟΜΕΝΗ", "ΕΠΟΜΕΝΟ", "NEXT" };
@@ -104,9 +104,13 @@ namespace Speak2Sheet
         {
             string text = TextNormalizer.UseOneAlphabet(TextNormalizer.RemoveAnnotations(transcript)).Trim(' ', '.', ',', '!', '?', ';', '·', '"', '«', '»');
             if (!text.Any(char.IsLetterOrDigit)) return new Reply();
+            string heard = text;
+            text = SpokenNumbers.SpellBySound(text, written => IsName(written, names));
 
             string word = TextNormalizer.Normalize(text);
             if (IsCommand(word, names, out var command)) return Obey(command);
+            if (AsksToStop(word, names)) return Obey(ReplyKind.Stop);
+            if (AsksToUndo(word, names)) return Obey(ReplyKind.Undo);
             if (IsChoosing)
             {
                 int picked = PickedPlace(word);
@@ -129,7 +133,7 @@ namespace Speak2Sheet
             if (SoundsLike(Next, TextNormalizer.Normalize(who).Trim(' ', '.', ',')))
             {
                 int next = NextStudent(names);
-                if (next < 0) return new Reply { Kind = ReplyKind.NotFound, Heard = text };
+                if (next < 0) return new Reply { Kind = ReplyKind.NotFound, Heard = heard };
                 StartOver();
                 waitingGrade = grade;
                 return Pick(next);
@@ -142,24 +146,58 @@ namespace Speak2Sheet
                 bool named = grade.HasValue && found.Close.Contains(Student); // "Καραγιάννη ένα"
                 return named || SpokenNumbers.TryParseGradeInSentence(text, out alone)
                     ? Write(Student, named ? grade.Value : alone)
-                    : new Reply { Kind = ReplyKind.NoGrade, Heard = text };
+                    : new Reply { Kind = ReplyKind.NoGrade, Heard = heard };
             }
 
-            if (found.All.Count == 0) return new Reply { Kind = ReplyKind.NotFound, Heard = text };
+            if (found.All.Count == 0) return new Reply { Kind = ReplyKind.NotFound, Heard = heard };
 
             if (IsChoosing && found.All.All(candidates.Contains)) grade ??= waitingGrade; // still about the same students
             StartOver();
             waitingGrade = grade;
             if (found.Clear.HasValue) return Pick(found.Clear.Value);
             candidates = found.All;
-            return new Reply { Kind = ReplyKind.Choose, Candidates = found.All, Heard = text };
+            return new Reply { Kind = ReplyKind.Choose, Candidates = found.All, Heard = heard };
         }
 
         /// <summary>A student called Τέλλος can still be graded, although that sounds like "τέλος".</summary>
         private static bool IsCommand(string word, IReadOnlyList<string> names, out ReplyKind command)
             => Commands.TryGetValue(word, out command)
                 || CommandSounds.TryGetValue(Phonetics.Sound(word), out command)
-                    && !names.Any(name => TextNormalizer.Normalize(name).Split(' ').Contains(word));
+                    && !IsName(word, names);
+
+        /// <param name="word">Normalized, see <see cref="TextNormalizer"/>.</param>
+        public static bool IsName(string word, IReadOnlyList<string> names)
+            => names.Any(name => TextNormalizer.Normalize(name).Split(' ').Contains(word));
+
+        /// <summary>
+        /// "Στοπ στοπ", "stop please", or somebody who interrupts himself: "Καραγιάννη, στοπ". Whatever else was said is
+        /// then not carried out. Not "τέλος", which also ends ordinary sentences.
+        /// </summary>
+        private static bool AsksToStop(string text, IReadOnlyList<string> names)
+        {
+            var words = text.Split(new[] { ' ', ',', '.', '!' }, System.StringSplitOptions.RemoveEmptyEntries);
+            bool IsStop(string word) => Phonetics.Sound(word) == "STOP" && !IsName(word, names);
+            return words.Length > 0 && (IsStop(words.Last()) || words.Length <= 3 && IsStop(words[0]));
+        }
+
+        /// <summary>
+        /// "Αναίρεση" is often misheard: "Ανεραίρε", "Αν έρεση". It removes a grade, so the beginning has to be right,
+        /// little else may be wrong, and a student with a similar name comes first.
+        /// </summary>
+        private static bool AsksToUndo(string text, IReadOnlyList<string> names)
+        {
+            var words = text.Split(new[] { ' ', ',', '.' }, System.StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0 || words.Length > 2) return false;
+            return (IsNearlyUndo(string.Concat(words)) || words.All(IsNearlyUndo))
+                && StudentMatcher.LookUpName(names, text).Close.Count == 0;
+        }
+
+        private static bool IsNearlyUndo(string word)
+        {
+            string sound = Phonetics.Sound(word);
+            return sound.StartsWith("ANER", System.StringComparison.Ordinal) && sound.Length >= 5 && sound.Length <= 7
+                && StudentMatcher.Levenshtein(sound, "ANERESI") <= 2;
+        }
 
         private static bool SoundsLike(HashSet<string> words, string word)
             => words.Contains(word) || words.Any(w => Phonetics.Sound(w) == Phonetics.Sound(word));
@@ -210,11 +248,18 @@ namespace Speak2Sheet
 
             string last = word.Split(' ').Last(); // "το δύο", "number two", "ο πρώτος"
             for (int i = 0; i < Places.Length && i < candidates.Count; i++)
-                if (Places[i].Any(place => last.StartsWith(place, System.StringComparison.Ordinal))) return i;
+                if (Places[i].Any(place => last.StartsWith(place, System.StringComparison.Ordinal) || IsPlace(last, place))) return i;
 
             string digits = SpokenNumbers.ExtractIdDigits(word);
             return digits.Length <= 2 && int.TryParse(digits, out int number) && number >= 1 && number <= candidates.Count
                 ? number - 1 : -1;
+        }
+
+        /// <summary>"Protos" is "πρώτος": the same sounds and an ending.</summary>
+        private static bool IsPlace(string word, string place)
+        {
+            string sound = Phonetics.Sound(word), start = Phonetics.Sound(place);
+            return sound.StartsWith(start, System.StringComparison.Ordinal) && sound.Length <= start.Length + 2;
         }
 
         private int NextStudent(IReadOnlyList<string> names)
