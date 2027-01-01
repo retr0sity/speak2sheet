@@ -7,6 +7,7 @@ public class SettingsPanel : MonoBehaviour
     [SerializeField] private GameObject window;
     [SerializeField] private Button openButton;
     [SerializeField] private Button[] closeButtons;
+    [SerializeField] private EmailWindow emailWindow; // opens on top of this one
 
     public bool IsOpen => window.activeSelf;
 
@@ -20,7 +21,9 @@ public class SettingsPanel : MonoBehaviour
 
     private void Update()
     {
-        if (IsOpen && Input.GetKeyDown(KeyCode.Escape)) Close();
+        if (!IsOpen || !Input.GetKeyDown(KeyCode.Escape)) return;
+        if (emailWindow.IsOpen) emailWindow.Close();
+        else Close();
     }
 
     private void Close() => window.SetActive(false);

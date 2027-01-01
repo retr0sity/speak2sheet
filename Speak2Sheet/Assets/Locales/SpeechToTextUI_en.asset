@@ -294,6 +294,26 @@ MonoBehaviour:
     m_Localized: "Speech language: English"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129590
+    m_Localized: "Report by email"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129591
+    m_Localized: "Opens a prepared message. It is only sent when you send it. If nothing opens, copy the text and paste it into an email."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129592
+    m_Localized: "Email program"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129593
+    m_Localized: "Copy text"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129594
+    m_Localized: "Copied. Paste the text into an email to the address below."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
