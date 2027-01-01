@@ -178,4 +178,4 @@ Developer: [Ioannis Karkalas](mailto:ioannis.karkalas.cs@gmail.com)
 
 Questions, suggestions and error reports are also welcome as an [issue](https://github.com/retr0sity/speak2sheet/issues).
 
-**Report a problem** in the settings of the app prepares an email or an issue with the version of the app, the operating system and the name of the included speech model. Nothing about the gradebook is added. The text opens in the mail program or the browser, where it can be read and changed, and it is only sent if you send it. Issues on GitHub are public, so please leave out names and grades of students.
+**Report a problem** in the settings of the app prepares an email or an issue with the version of the app, the operating system and the name of the included speech model. Nothing about the gradebook is added. The text opens in Gmail, in your mail program or on GitHub, where it can be read and changed, and it is only sent if you send it. It can also be copied and sent in any other way. Issues on GitHub are public, so please leave out names and grades of students.
