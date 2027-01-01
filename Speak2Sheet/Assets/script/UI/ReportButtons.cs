@@ -6,13 +6,14 @@ using Speak2Sheet;
 public class ReportButtons : MonoBehaviour
 {
     [SerializeField] private SpeechToTextManager speech;
+    [SerializeField] private EmailWindow emailWindow;
     [SerializeField] private Button emailButton;
     [SerializeField] private Button gitHubButton;
 
     private void Awake()
     {
         emailButton.onClick.AddListener(() =>
-            Application.OpenURL(ProblemReport.ByEmail(Texts.Get("report_subject", Application.version), Body())));
+            emailWindow.Open(Texts.Get("report_subject", Application.version), Body()));
         gitHubButton.onClick.AddListener(() => Application.OpenURL(ProblemReport.OnGitHub(Body())));
     }
 

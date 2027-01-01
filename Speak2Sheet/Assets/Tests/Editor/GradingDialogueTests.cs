@@ -363,5 +363,35 @@ namespace Speak2Sheet.Tests
             Assert.AreEqual(ReplyKind.Choose, reply.Kind);
             Expect("ναι", ReplyKind.Selected, 6);
         }
+
+        [TestCase("Octomycy", true)]
+        [TestCase("Epta.", true)]
+        [TestCase("οκτόμισυ", false)] // only another spelling
+        [TestCase("οκτώ και μισή", false)]
+        [TestCase("επτά κόμμα πέντε", false)]
+        [TestCase("7.5", false)]
+        [TestCase("seven and a half", false)]
+        public void UnusualSpellingsOfGradesAreGuesses(string transcript, bool isGuess)
+        {
+            Say("Καραγιάννη");
+            var reply = Say(transcript);
+            Assert.AreEqual(ReplyKind.Graded, reply.Kind);
+            Assert.AreEqual(isGuess, reply.IsGuess);
+            if (isGuess) Assert.AreEqual(transcript.Trim('.'), reply.Heard);
+        }
+
+        [Test]
+        public void AGuessIsRememberedUntilTheStudentIsPicked()
+        {
+            Assert.AreEqual(ReplyKind.Choose, Say("Παπαδόπουλος Epta").Kind);
+            var reply = Say("το δύο");
+            Assert.AreEqual(1, reply.Student);
+            Assert.IsTrue(reply.IsGuess);
+
+            Say("Παπαδόπουλος επτά");
+            Assert.IsFalse(Say("το δύο").IsGuess);
+            Assert.IsTrue(Say("Επόμενος, Epta").IsGuess);
+            Assert.IsFalse(Say("Καραγιάννη οκτώ").IsGuess);
+        }
     }
 }

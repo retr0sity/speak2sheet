@@ -298,6 +298,38 @@ MonoBehaviour:
     m_Localized: "Γλώσσα ομιλίας: αγγλικά"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129590
+    m_Localized: "Αναφορά με email"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129591
+    m_Localized: "Ανοίγει ένα έτοιμο μήνυμα. Στέλνεται μόνο αν το στείλεις εσύ. Αν δεν ανοίξει κάτι, αντίγραψε το κείμενο και επικόλλησέ το σε ένα email."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129592
+    m_Localized: "Πρόγραμμα email"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129593
+    m_Localized: "Αντιγραφή"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129594
+    m_Localized: "Αντιγράφηκε. Επικόλλησε το κείμενο σε ένα email προς την παρακάτω διεύθυνση."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129595
+    m_Localized: "{0} (ήταν {1})"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129596
+    m_Localized: "{0}: {1} (άκουσα: {2})"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129597
+    m_Localized: "{0} (άκουσα: {1})"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

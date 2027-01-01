@@ -94,6 +94,7 @@ If a column was not recognised, choose it in **Settings**. Your choice is rememb
 - The appearance: light, dark, or automatic, which follows Windows
 - Hands-free listening, sounds and automatic saving
 - The speech model
+- Under **Accessibility**, the text size and the pause that ends a sentence. A long pause helps if the app cuts you off while you are speaking
 
 Settings are kept between runs.
 
@@ -114,7 +115,7 @@ Or say both at once: "Miller seven".
 | "Save" / "Αποθήκευση" | Saves the file |
 | "Stop" / "Στοπ" | Pauses listening |
 
-A click on the **microphone** or the **Space** bar also pauses and continues. Short sounds tell you whether a grade was written, so you can keep looking at the paper. The microphone is only used while the button is red, and nothing you say leaves the computer.
+A click on the **microphone** or the **Space** bar also pauses and continues. Short sounds tell you whether a grade was written, so you can keep looking at the paper. A different sound means that the grade deserves a look, because it replaced another one or was spelled unusually by the speech recognition. The last grade is shown in large text. The microphone is only used while the button is red, and nothing you say leaves the computer.
 
 If you prefer to press a button before and after speaking, switch off **Listen hands-free** in **Settings**. You can also double-click a cell and type. The **Undo** button reverts the last change.
 
@@ -178,4 +179,4 @@ Developer: [Ioannis Karkalas](mailto:ioannis.karkalas.cs@gmail.com)
 
 Questions, suggestions and error reports are also welcome as an [issue](https://github.com/retr0sity/speak2sheet/issues).
 
-**Report a problem** in the settings of the app prepares an email or an issue with the version of the app, the operating system and the name of the included speech model. Nothing about the gradebook is added. The text opens in the mail program or the browser, where it can be read and changed, and it is only sent if you send it. Issues on GitHub are public, so please leave out names and grades of students.
+**Report a problem** in the settings of the app prepares an email or an issue with the version of the app, the operating system and the name of the included speech model. Nothing about the gradebook is added. The text opens in Gmail, in your mail program or on GitHub, where it can be read and changed, and it is only sent if you send it. It can also be copied and sent in any other way. Issues on GitHub are public, so please leave out names and grades of students.

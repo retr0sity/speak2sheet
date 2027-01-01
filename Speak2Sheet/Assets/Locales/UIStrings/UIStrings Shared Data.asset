@@ -195,6 +195,54 @@ MonoBehaviour:
     m_Key: report_github
     m_Metadata:
       m_Items: []
+  - m_Id: 204868958442516480
+    m_Key: text_size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204868958513819648
+    m_Key: size_normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204868958513819649
+    m_Key: size_large
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204868958518013952
+    m_Key: size_largest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064346263552
+    m_Key: tab_general
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064396595200
+    m_Key: tab_gradebook
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064396595201
+    m_Key: tab_accessibility
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064417566720
+    m_Key: pause
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064417566721
+    m_Key: pause_short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064421761024
+    m_Key: pause_normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064421761025
+    m_Key: pause_long
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204870064425955328
+    m_Key: pause_hint
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
