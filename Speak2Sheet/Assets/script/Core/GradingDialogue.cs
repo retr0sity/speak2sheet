@@ -110,6 +110,7 @@ namespace Speak2Sheet
             string word = TextNormalizer.Normalize(text);
             if (IsCommand(word, names, out var command)) return Obey(command);
             if (AsksToStop(word, names)) return Obey(ReplyKind.Stop);
+            if (AsksToUndo(word, names)) return Obey(ReplyKind.Undo);
             if (IsChoosing)
             {
                 int picked = PickedPlace(word);
@@ -176,6 +177,25 @@ namespace Speak2Sheet
             var words = text.Split(new[] { ' ', ',', '.', '!' }, System.StringSplitOptions.RemoveEmptyEntries);
             bool IsStop(string word) => Phonetics.Sound(word) == "STOP" && !IsName(word, names);
             return words.Length > 0 && (IsStop(words.Last()) || words.Length <= 3 && IsStop(words[0]));
+        }
+
+        /// <summary>
+        /// "Αναίρεση" is often misheard: "Ανεραίρε", "Αν έρεση". It removes a grade, so the beginning has to be right,
+        /// little else may be wrong, and a student with a similar name comes first.
+        /// </summary>
+        private static bool AsksToUndo(string text, IReadOnlyList<string> names)
+        {
+            var words = text.Split(new[] { ' ', ',', '.' }, System.StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0 || words.Length > 2) return false;
+            return (IsNearlyUndo(string.Concat(words)) || words.All(IsNearlyUndo))
+                && StudentMatcher.LookUpName(names, text).Close.Count == 0;
+        }
+
+        private static bool IsNearlyUndo(string word)
+        {
+            string sound = Phonetics.Sound(word);
+            return sound.StartsWith("ANER", System.StringComparison.Ordinal) && sound.Length >= 5 && sound.Length <= 7
+                && StudentMatcher.Levenshtein(sound, "ANERESI") <= 2;
         }
 
         private static bool SoundsLike(HashSet<string> words, string word)

@@ -177,6 +177,35 @@ namespace Speak2Sheet.Tests
             Expect("επτά", ReplyKind.Graded, 3, 7);
         }
 
+        [TestCase("Ανεραιρε")] // what a tester got
+        [TestCase("Ανερέρε.")]
+        [TestCase("Anerere")]
+        [TestCase("Αναίρεσε")]
+        [TestCase("Αν έρεση")]
+        [TestCase("Αναίρεση, αναίρεση")]
+        public void NearMissesOfUndoCount(string transcript)
+        {
+            Say("Καραγιάννη");
+            Expect("επτά", ReplyKind.Graded, 2, 7);
+            Expect(transcript, ReplyKind.Undo, 2);
+        }
+
+        [TestCase("Ανεργία")]
+        [TestCase("Άνεργος")]
+        [TestCase("Άνεση")]
+        [TestCase("Ανέβηκε")]
+        [TestCase("Αίρεση")]
+        [TestCase("Ανέρχεται")]
+        public void OtherWordsUndoNothing(string transcript)
+        {
+            Say("Καραγιάννη");
+            Assert.AreNotEqual(ReplyKind.Undo, Say(transcript).Kind);
+        }
+
+        [Test]
+        public void AStudentWithANameLikeUndoCanBeChosen()
+            => Assert.AreEqual(ReplyKind.Selected, new GradingDialogue().Hear("Ανερέσης", new[] { "Ανερέσης Πέτρος", "Δήμου Μαρία" }, new[] { "1001", "1002" }).Kind);
+
         [TestCase("Στοπάκη")]
         [TestCase("Στο παράθυρο")]
         [TestCase("Δεν είναι αυτό το τέλος")]
