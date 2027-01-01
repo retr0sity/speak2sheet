@@ -314,6 +314,10 @@ MonoBehaviour:
     m_Localized: "Copied. Paste the text into an email to the address below."
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129595
+    m_Localized: "{0} (was {1})"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

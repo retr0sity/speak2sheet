@@ -10,6 +10,8 @@ public class VoicePanel : MonoBehaviour
     [SerializeField] private TMP_Text promptText;
     [SerializeField] private TMP_Text hintText;
     [SerializeField] private TMP_Text statusText;
+    [SerializeField] private TMP_Text gradeText; // the grade that was just written, large enough for a glance
+    [SerializeField] private TMP_Text gradedText; // and whose it is
     [SerializeField] private Image[] steps; // student, grade
 
     [SerializeField] private GameObject tips; // what can be said, shown while there are no results
@@ -82,8 +84,18 @@ public class VoicePanel : MonoBehaviour
 
     public void ShowStatus(string text, bool isError)
     {
+        statusText.enabled = true;
+        gradeText.text = gradedText.text = "";
         statusText.text = text;
         statusText.color = isError ? Theme.Get(Tone.ErrorOnForest) : Theme.Get(Tone.CreamSoft);
+    }
+
+    /// <summary>Shows a grade that was just written in place of a message, until the next one.</summary>
+    public void ShowGrade(string grade, string student)
+    {
+        statusText.enabled = false;
+        gradeText.text = grade;
+        gradedText.text = student;
     }
 
     public void ClearResults()

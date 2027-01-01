@@ -318,6 +318,10 @@ MonoBehaviour:
     m_Localized: "Αντιγράφηκε. Επικόλλησε το κείμενο σε ένα email προς την παρακάτω διεύθυνση."
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129595
+    m_Localized: "{0} (ήταν {1})"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
