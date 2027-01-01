@@ -30,6 +30,8 @@ namespace Speak2Sheet
         public decimal Grade;
         public List<int> Candidates = new List<int>();
         public string Heard = "";
+        /// <summary>The grade was spelled unusually, so it may be another one than was said.</summary>
+        public bool IsGuess;
     }
 
     /// <summary>
@@ -63,6 +65,7 @@ namespace Speak2Sheet
 
         private List<int> candidates = new List<int>();
         private decimal? waitingGrade;   // said together with a name that still has to be picked
+        private string guessedFrom = ""; // what was heard if the grade is a guess
         private int lastGraded = -1;
         private bool canRegrade;
 
@@ -77,6 +80,7 @@ namespace Speak2Sheet
             Student = -1;
             candidates = new List<int>();
             waitingGrade = null;
+            guessedFrom = "";
         }
 
         /// <summary>The latest change is no longer the spoken grade, so taking it back says nothing about that student.</summary>
@@ -94,8 +98,9 @@ namespace Speak2Sheet
         public Reply Pick(int student)
         {
             var grade = waitingGrade;
+            string guess = guessedFrom;
             StartOver();
-            if (grade.HasValue) return Write(student, grade.Value);
+            if (grade.HasValue) return Write(student, grade.Value, guess);
             Student = student;
             return new Reply { Kind = ReplyKind.Selected, Student = student };
         }
@@ -105,7 +110,8 @@ namespace Speak2Sheet
             string text = TextNormalizer.UseOneAlphabet(TextNormalizer.RemoveAnnotations(transcript)).Trim(' ', '.', ',', '!', '?', ';', '·', '"', '«', '»');
             if (!text.Any(char.IsLetterOrDigit)) return new Reply();
             string heard = text;
-            text = SpokenNumbers.SpellBySound(text, written => IsName(written, names));
+            text = SpokenNumbers.SpellBySound(text, written => IsName(written, names), out bool guessed);
+            string guess = guessed ? heard : "";
 
             string word = TextNormalizer.Normalize(text);
             if (IsCommand(word, names, out var command)) return Obey(command);
@@ -122,7 +128,7 @@ namespace Speak2Sheet
             decimal? grade = null;
             if (SpokenNumbers.TryParseOnlyGrade(text, out decimal alone))
             {
-                if (Student >= 0) return Write(Student, alone);
+                if (Student >= 0) return Write(Student, alone, guess);
             }
             else if (SpokenNumbers.TrySplitGrade(text, out string before, out decimal after))
             {
@@ -136,6 +142,7 @@ namespace Speak2Sheet
                 if (next < 0) return new Reply { Kind = ReplyKind.NotFound, Heard = heard };
                 StartOver();
                 waitingGrade = grade;
+                guessedFrom = guess;
                 return Pick(next);
             }
 
@@ -145,15 +152,16 @@ namespace Speak2Sheet
                 // Not about somebody else, so it was meant as the grade: "βάλε του επτά"
                 bool named = grade.HasValue && found.Close.Contains(Student); // "Καραγιάννη ένα"
                 return named || SpokenNumbers.TryParseGradeInSentence(text, out alone)
-                    ? Write(Student, named ? grade.Value : alone)
+                    ? Write(Student, named ? grade.Value : alone, guess)
                     : new Reply { Kind = ReplyKind.NoGrade, Heard = heard };
             }
 
             if (found.All.Count == 0) return new Reply { Kind = ReplyKind.NotFound, Heard = heard };
 
-            if (IsChoosing && found.All.All(candidates.Contains)) grade ??= waitingGrade; // still about the same students
+            if (IsChoosing && grade == null && found.All.All(candidates.Contains)) (grade, guess) = (waitingGrade, guessedFrom); // still about the same students
             StartOver();
             waitingGrade = grade;
+            guessedFrom = guess;
             if (found.Clear.HasValue) return Pick(found.Clear.Value);
             candidates = found.All;
             return new Reply { Kind = ReplyKind.Choose, Candidates = found.All, Heard = heard };
@@ -217,12 +225,12 @@ namespace Speak2Sheet
             return new Reply { Kind = command };
         }
 
-        private Reply Write(int student, decimal grade)
+        private Reply Write(int student, decimal grade, string guess)
         {
             StartOver();
             lastGraded = student;
             canRegrade = true;
-            return new Reply { Kind = ReplyKind.Graded, Student = student, Grade = grade };
+            return new Reply { Kind = ReplyKind.Graded, Student = student, Grade = grade, IsGuess = guess != "", Heard = guess };
         }
 
         private Matches Find(string who, bool hasGrade, string text, IReadOnlyList<string> names, IReadOnlyList<string> ids)

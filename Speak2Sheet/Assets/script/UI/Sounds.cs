@@ -11,18 +11,23 @@ public class Sounds : MonoBehaviour
     private const float Volume = 0.25f;
 
     private AudioSource source;
-    private AudioClip selected, written, problem;
+    private AudioClip selected, written, check, problem;
 
     private void Awake()
     {
         source = GetComponent<AudioSource>();
         selected = Tones(0.08f, 660);
         written = Tones(0.07f, 660, 990);
+        check = Tones(0.055f, 880, 587, 880);
         problem = Tones(0.07f, 330, 247);
     }
 
     public void Selected() => Play(selected);
     public void Written() => Play(written);
+
+    /// <summary>A grade was written, but deserves a look.</summary>
+    public void Check() => Play(check);
+
     public void Problem() => Play(problem);
 
     private void Play(AudioClip clip)

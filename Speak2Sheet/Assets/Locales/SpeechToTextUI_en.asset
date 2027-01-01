@@ -318,6 +318,14 @@ MonoBehaviour:
     m_Localized: "{0} (was {1})"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129596
+    m_Localized: "{0}: {1} (heard: {2})"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129597
+    m_Localized: "{0} (heard: {1})"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

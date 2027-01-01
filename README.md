@@ -114,7 +114,7 @@ Or say both at once: "Miller seven".
 | "Save" / "Αποθήκευση" | Saves the file |
 | "Stop" / "Στοπ" | Pauses listening |
 
-A click on the **microphone** or the **Space** bar also pauses and continues. Short sounds tell you whether a grade was written, so you can keep looking at the paper. The microphone is only used while the button is red, and nothing you say leaves the computer.
+A click on the **microphone** or the **Space** bar also pauses and continues. Short sounds tell you whether a grade was written, so you can keep looking at the paper. A different sound means that the grade deserves a look, because it replaced another one or was spelled unusually by the speech recognition. The last grade is shown in large text. The microphone is only used while the button is red, and nothing you say leaves the computer.
 
 If you prefer to press a button before and after speaking, switch off **Listen hands-free** in **Settings**. You can also double-click a cell and type. The **Undo** button reverts the last change.
 

@@ -91,10 +91,12 @@ public class VoicePanel : MonoBehaviour
     }
 
     /// <summary>Shows a grade that was just written in place of a message, until the next one.</summary>
-    public void ShowGrade(string grade, string student)
+    /// <param name="check">Whether it deserves a look.</param>
+    public void ShowGrade(string grade, string student, bool check)
     {
         statusText.enabled = false;
         gradeText.text = grade;
+        gradeText.color = check ? Theme.Get(Tone.ErrorOnForest) : Theme.Get(Tone.Mint);
         gradedText.text = student;
     }
 

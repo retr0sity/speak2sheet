@@ -315,6 +315,14 @@ MonoBehaviour:
     m_Key: grade_was
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129596
+    m_Key: guessed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129597
+    m_Key: grade_heard
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
