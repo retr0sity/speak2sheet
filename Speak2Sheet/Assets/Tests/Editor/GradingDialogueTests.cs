@@ -162,6 +162,30 @@ namespace Speak2Sheet.Tests
             Expect(transcript, ReplyKind.Graded, 2, grade);
         }
 
+        [TestCase("Στοπ στοπ")]
+        [TestCase("Stop, stop.")]
+        [TestCase("Στοπ τώρα")]
+        [TestCase("Stop please")]
+        [TestCase("Σταμάτα")]
+        [TestCase("Καραγιάννη στοπ")]
+        [TestCase("Παπαδόπουλος επτά, στοπ.")]
+        [TestCase("Επτά κόμμα στοπ")]
+        public void StopWorksInTheMiddleOfSomethingElse(string transcript)
+        {
+            Say("Δήμου");
+            Expect(transcript, ReplyKind.Stop);
+            Expect("επτά", ReplyKind.Graded, 3, 7);
+        }
+
+        [TestCase("Στοπάκη")]
+        [TestCase("Στο παράθυρο")]
+        [TestCase("Δεν είναι αυτό το τέλος")]
+        public void OtherWordsDoNotStop(string transcript)
+        {
+            Say("Καραγιάννη");
+            Assert.AreNotEqual(ReplyKind.Stop, Say(transcript).Kind);
+        }
+
         // The first three are what testers got
         [TestCase("Octomycy", 8.5)]
         [TestCase("Oktomysy", 8.5)]
