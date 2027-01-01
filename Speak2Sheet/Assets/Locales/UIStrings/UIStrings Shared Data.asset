@@ -195,6 +195,22 @@ MonoBehaviour:
     m_Key: report_github
     m_Metadata:
       m_Items: []
+  - m_Id: 204868958442516480
+    m_Key: text_size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204868958513819648
+    m_Key: size_normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204868958513819649
+    m_Key: size_large
+    m_Metadata:
+      m_Items: []
+  - m_Id: 204868958518013952
+    m_Key: size_largest
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
