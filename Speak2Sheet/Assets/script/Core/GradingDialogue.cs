@@ -104,6 +104,8 @@ namespace Speak2Sheet
         {
             string text = TextNormalizer.UseOneAlphabet(TextNormalizer.RemoveAnnotations(transcript)).Trim(' ', '.', ',', '!', '?', ';', '·', '"', '«', '»');
             if (!text.Any(char.IsLetterOrDigit)) return new Reply();
+            string heard = text;
+            text = SpokenNumbers.SpellBySound(text, written => IsName(written, names));
 
             string word = TextNormalizer.Normalize(text);
             if (IsCommand(word, names, out var command)) return Obey(command);
@@ -129,7 +131,7 @@ namespace Speak2Sheet
             if (SoundsLike(Next, TextNormalizer.Normalize(who).Trim(' ', '.', ',')))
             {
                 int next = NextStudent(names);
-                if (next < 0) return new Reply { Kind = ReplyKind.NotFound, Heard = text };
+                if (next < 0) return new Reply { Kind = ReplyKind.NotFound, Heard = heard };
                 StartOver();
                 waitingGrade = grade;
                 return Pick(next);
@@ -142,24 +144,27 @@ namespace Speak2Sheet
                 bool named = grade.HasValue && found.Close.Contains(Student); // "Καραγιάννη ένα"
                 return named || SpokenNumbers.TryParseGradeInSentence(text, out alone)
                     ? Write(Student, named ? grade.Value : alone)
-                    : new Reply { Kind = ReplyKind.NoGrade, Heard = text };
+                    : new Reply { Kind = ReplyKind.NoGrade, Heard = heard };
             }
 
-            if (found.All.Count == 0) return new Reply { Kind = ReplyKind.NotFound, Heard = text };
+            if (found.All.Count == 0) return new Reply { Kind = ReplyKind.NotFound, Heard = heard };
 
             if (IsChoosing && found.All.All(candidates.Contains)) grade ??= waitingGrade; // still about the same students
             StartOver();
             waitingGrade = grade;
             if (found.Clear.HasValue) return Pick(found.Clear.Value);
             candidates = found.All;
-            return new Reply { Kind = ReplyKind.Choose, Candidates = found.All, Heard = text };
+            return new Reply { Kind = ReplyKind.Choose, Candidates = found.All, Heard = heard };
         }
 
         /// <summary>A student called Τέλλος can still be graded, although that sounds like "τέλος".</summary>
         private static bool IsCommand(string word, IReadOnlyList<string> names, out ReplyKind command)
             => Commands.TryGetValue(word, out command)
                 || CommandSounds.TryGetValue(Phonetics.Sound(word), out command)
-                    && !names.Any(name => TextNormalizer.Normalize(name).Split(' ').Contains(word));
+                    && !IsName(word, names);
+
+        private static bool IsName(string word, IReadOnlyList<string> names)
+            => names.Any(name => TextNormalizer.Normalize(name).Split(' ').Contains(word));
 
         private static bool SoundsLike(HashSet<string> words, string word)
             => words.Contains(word) || words.Any(w => Phonetics.Sound(w) == Phonetics.Sound(word));
@@ -210,11 +215,18 @@ namespace Speak2Sheet
 
             string last = word.Split(' ').Last(); // "το δύο", "number two", "ο πρώτος"
             for (int i = 0; i < Places.Length && i < candidates.Count; i++)
-                if (Places[i].Any(place => last.StartsWith(place, System.StringComparison.Ordinal))) return i;
+                if (Places[i].Any(place => last.StartsWith(place, System.StringComparison.Ordinal) || IsPlace(last, place))) return i;
 
             string digits = SpokenNumbers.ExtractIdDigits(word);
             return digits.Length <= 2 && int.TryParse(digits, out int number) && number >= 1 && number <= candidates.Count
                 ? number - 1 : -1;
+        }
+
+        /// <summary>"Protos" is "πρώτος": the same sounds and an ending.</summary>
+        private static bool IsPlace(string word, string place)
+        {
+            string sound = Phonetics.Sound(word), start = Phonetics.Sound(place);
+            return sound.StartsWith(start, System.StringComparison.Ordinal) && sound.Length <= start.Length + 2;
         }
 
         private int NextStudent(IReadOnlyList<string> names)
