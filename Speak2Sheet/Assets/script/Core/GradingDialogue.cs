@@ -43,7 +43,7 @@ namespace Speak2Sheet
             { "ΑΝΑΙΡΕΣΗ", ReplyKind.Undo }, { "UNDO", ReplyKind.Undo },
             { "ΑΚΥΡΟ", ReplyKind.Cancelled }, { "ΑΚΥΡΩΣΗ", ReplyKind.Cancelled }, { "CANCEL", ReplyKind.Cancelled },
             { "ΑΠΟΘΗΚΕΥΣΗ", ReplyKind.Save }, { "SAVE", ReplyKind.Save },
-            { "ΣΤΟΠ", ReplyKind.Stop }, { "ΤΕΛΟΣ", ReplyKind.Stop }, { "STOP", ReplyKind.Stop }
+            { "ΣΤΟΠ", ReplyKind.Stop }, { "ΣΤΑΜΑΤΑ", ReplyKind.Stop }, { "ΤΕΛΟΣ", ReplyKind.Stop }, { "STOP", ReplyKind.Stop }
         };
 
         private static readonly HashSet<string> Next = new HashSet<string> { "ΕΠΟΜΕΝΟΣ", "ΕΠΟΜΕΝΗ", "ΕΠΟΜΕΝΟ", "NEXT" };
@@ -109,6 +109,7 @@ namespace Speak2Sheet
 
             string word = TextNormalizer.Normalize(text);
             if (IsCommand(word, names, out var command)) return Obey(command);
+            if (AsksToStop(word, names)) return Obey(ReplyKind.Stop);
             if (IsChoosing)
             {
                 int picked = PickedPlace(word);
@@ -165,6 +166,17 @@ namespace Speak2Sheet
 
         private static bool IsName(string word, IReadOnlyList<string> names)
             => names.Any(name => TextNormalizer.Normalize(name).Split(' ').Contains(word));
+
+        /// <summary>
+        /// "Στοπ στοπ", "stop please", or somebody who interrupts himself: "Καραγιάννη, στοπ". Whatever else was said is
+        /// then not carried out. Not "τέλος", which also ends ordinary sentences.
+        /// </summary>
+        private static bool AsksToStop(string text, IReadOnlyList<string> names)
+        {
+            var words = text.Split(new[] { ' ', ',', '.', '!' }, System.StringSplitOptions.RemoveEmptyEntries);
+            bool IsStop(string word) => Phonetics.Sound(word) == "STOP" && !IsName(word, names);
+            return words.Length > 0 && (IsStop(words.Last()) || words.Length <= 3 && IsStop(words[0]));
+        }
 
         private static bool SoundsLike(HashSet<string> words, string word)
             => words.Contains(word) || words.Any(w => Phonetics.Sound(w) == Phonetics.Sound(word));
