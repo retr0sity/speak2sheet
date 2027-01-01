@@ -92,9 +92,9 @@ If a column was not recognised, choose it in **Settings**. Your choice is rememb
 - Which columns are shown in the table
 - The interface language and, separately, the **speech language** (Greek by default). If you appear to be speaking the other one, the app asks whether to switch
 - The appearance: light, dark, or automatic, which follows Windows
-- The text size: normal, large or largest
 - Hands-free listening, sounds and automatic saving
 - The speech model
+- Under **Accessibility**, the text size and the pause that ends a sentence. A long pause helps if the app cuts you off while you are speaking
 
 Settings are kept between runs.
 
