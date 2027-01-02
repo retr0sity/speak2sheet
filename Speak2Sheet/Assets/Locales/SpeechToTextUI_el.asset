@@ -330,6 +330,26 @@ MonoBehaviour:
     m_Localized: "{0} (άκουσα: {1})"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129598
+    m_Localized: "Τελευταίος: {0}, {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129599
+    m_Localized: "Ανακτήθηκε 1 βαθμός που δεν είχε αποθηκευτεί."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129600
+    m_Localized: "Ανακτήθηκαν {0} βαθμοί που δεν είχαν αποθηκευτεί."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129601
+    m_Localized: "Αλλαγές που δεν είχαν αποθηκευτεί και ανακτήθηκαν: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129602
+    m_Localized: "Το αρχείο άλλαξε στο μεταξύ, γι' αυτό δεν γράφτηκαν: {0}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -23,6 +23,7 @@ public class SpeechToTextManager : MonoBehaviour
     [SerializeField] private VoicePanel panel;
     [SerializeField] private SettingsPanel settings;
     [SerializeField] private UnsavedDialog unsavedDialog;
+    [SerializeField] private RecoveryWindow recoveryWindow;
     [SerializeField] private Updater updater;
     [SerializeField] private Sounds sounds;
     [SerializeField] private LanguageCard languageCard;
@@ -140,7 +141,7 @@ public class SpeechToTextManager : MonoBehaviour
     /// <summary>While a window is open or a cell is edited, neither the Space key nor speech is meant for grading.</summary>
     private bool IsBusyElsewhere()
     {
-        if (FileBrowser.IsOpen || settings.IsOpen || unsavedDialog.IsOpen || updater.IsOpen) return true;
+        if (FileBrowser.IsOpen || settings.IsOpen || unsavedDialog.IsOpen || recoveryWindow.IsOpen || updater.IsOpen) return true;
         var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
         return selected != null && selected.TryGetComponent(out TMP_InputField field) && field.isFocused;
     }
@@ -193,6 +194,7 @@ public class SpeechToTextManager : MonoBehaviour
     {
         speechLanguage = index;
         PlayerPrefs.SetString(SpeechLanguageKey, SpeechLanguages[index]);
+        PlayerPrefs.Save();
         draft = null; // was recognised in the language before
         languageHint.Reset();
         languageCard.Hide();

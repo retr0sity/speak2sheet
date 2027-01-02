@@ -243,6 +243,22 @@ MonoBehaviour:
     m_Key: pause_hint
     m_Metadata:
       m_Items: []
+  - m_Id: 205126804740534272
+    m_Key: resume_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205126804786671616
+    m_Key: resume_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205126804807643136
+    m_Key: resume_other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205126804811837440
+    m_Key: resume_go
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
