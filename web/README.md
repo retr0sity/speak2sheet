@@ -27,7 +27,7 @@ Tested in Edge on Windows. The other browsers have not been tried yet.
 
 ## What the browser keeps
 
-Besides the speech model and the settings, the browser keeps what is open, so that grading can continue after the computer or the browser closed unexpectedly. Where the site can write into the file itself, this is a reference to the file and only the grades that are not in it yet; elsewhere it is a copy of the file. It stays on the computer and is removed when the site is next opened after a proper end.
+Besides the speech model and the settings, the browser keeps what is open, so that grading can continue after the computer or the browser closed unexpectedly. Where the site can write into the file itself, this is a reference to the file, with a copy only while some grades are not in it yet; elsewhere it is always a copy. It stays on the computer and is removed when the site is next opened after a proper end.
 
 ## Try it on your own computer
 
