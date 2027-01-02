@@ -1,0 +1,18 @@
+# 1.7.0
+**New**
+- If the computer turns off while you are grading, the app offers to continue from the last grade and brings back grades that were not saved yet
+- After an update the app shows what changed. You can read it again in Settings
+
+**Improved**
+- Settings are kept even if the computer turns off suddenly
+
+# 1.6.0
+**New**
+- The last grade is shown in large text with the name of the student, so it can be checked at a glance
+- If the app is not certain about a grade, or if a grade replaces another one, it is shown in light red and a different sound is played
+- The settings are organized in three tabs: General, Gradebook and Accessibility
+- Accessibility has a text size and the length of the pause that ends a sentence
+- A problem can be reported by email without an account on GitHub
+
+**Improved**
+- The Greek texts use the names Space, Light and Dark

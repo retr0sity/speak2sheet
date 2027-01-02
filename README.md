@@ -64,7 +64,7 @@ In addition, the model now stays loaded while the application runs. Before, a se
 
 When a new version is out, an **Update** button appears at the top. On Windows it downloads and installs the new version, without the speech model if that has not changed. On Linux it opens the download page.
 
-For this the app asks GitHub for the latest release when it starts. That is its only connection to the internet, and it sends nothing about you or your gradebooks. You can turn it off in the settings.
+For this the app asks GitHub for the latest release when it starts. That is its only connection to the internet, and it sends nothing about you or your gradebooks. You can turn it off in the settings. After an update the app shows once what changed, and **Settings** has the same notes. They come with the app.
 
 ## Usage
 

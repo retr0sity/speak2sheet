@@ -22,7 +22,8 @@ public class Updater : MonoBehaviour
     private const string Site = "https://github.com/retr0sity/speak2sheet/releases/";
     private const string PackageName = "Win_Update.zip"; // made by ci/pack-release.ps1
     private const string Program = "Speak2Sheet.exe";
-    private const string Finish = "-finish-update", Updated = "-updated", Failed = "-update-failed";
+    private const string Finish = "-finish-update", Failed = "-update-failed";
+    public const string Updated = "-updated";
 
     // Not constant, so that a test can offer an update of its own
     private static string latest = "https://api.github.com/repos/retr0sity/speak2sheet/releases/latest";
@@ -87,8 +88,7 @@ public class Updater : MonoBehaviour
 
         yield return null; // after the other messages at the start
         string[] arguments = Environment.GetCommandLineArgs();
-        if (arguments.Contains(Updated)) speech.Announce("updated", Application.version);
-        else if (arguments.Contains(Failed)) speech.Announce("update_failed");
+        if (arguments.Contains(Failed)) speech.Announce("update_failed");
 
         if (SavedSettings.CheckForUpdates) yield return Check();
     }

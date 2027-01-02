@@ -259,6 +259,18 @@ MonoBehaviour:
     m_Key: resume_go
     m_Metadata:
       m_Items: []
+  - m_Id: 205128477630296064
+    m_Key: news_github
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205128477693210624
+    m_Key: news_ok
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205128477701599232
+    m_Key: news_show
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -350,6 +350,22 @@ MonoBehaviour:
     m_Localized: "Το αρχείο άλλαξε στο μεταξύ, γι' αυτό δεν γράφτηκαν: {0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129603
+    m_Localized: "Τι νέο υπάρχει στην έκδοση {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129604
+    m_Localized: "Έκδοση {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129605
+    m_Localized: "Τι νέο υπάρχει στην {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129606
+    m_Localized: "Τι άλλαξε;"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

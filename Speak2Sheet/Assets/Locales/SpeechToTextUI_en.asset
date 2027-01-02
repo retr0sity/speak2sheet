@@ -346,6 +346,22 @@ MonoBehaviour:
     m_Localized: "The file has changed in the meantime, so these were not written: {0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129603
+    m_Localized: "What's new in version {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129604
+    m_Localized: "Version {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129605
+    m_Localized: "What's new in {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129606
+    m_Localized: "What changed?"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

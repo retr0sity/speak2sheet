@@ -262,6 +262,18 @@ MonoBehaviour:
     m_Localized: Continue
     m_Metadata:
       m_Items: []
+  - m_Id: 205128477630296064
+    m_Localized: View on GitHub
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205128477693210624
+    m_Localized: OK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205128477701599232
+    m_Localized: Show
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

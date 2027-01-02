@@ -53,6 +53,17 @@ public static class SavedSettings
         set => Keep("LastFile", value);
     }
 
+    /// <summary>The version that ran last, or "" if none has noted it yet.</summary>
+    public static string LastVersion
+    {
+        get => PlayerPrefs.GetString("LastVersion", "");
+        set => Keep("LastVersion", value);
+    }
+
+    /// <summary>Whether nobody has used the app on this computer yet.</summary>
+    public static bool IsFirstStart
+        => LastVersion == "" && !PlayerPrefs.HasKey("LastFile") && !System.Environment.GetCommandLineArgs().Contains(Updater.Updated);
+
     public static string ModelPath
     {
         get => PlayerPrefs.GetString("ModelPath", "");
