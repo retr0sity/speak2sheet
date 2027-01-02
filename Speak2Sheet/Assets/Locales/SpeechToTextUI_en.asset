@@ -326,6 +326,26 @@ MonoBehaviour:
     m_Localized: "{0} (heard: {1})"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129598
+    m_Localized: "Last one: {0}, {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129599
+    m_Localized: "1 grade that had not been saved was recovered."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129600
+    m_Localized: "{0} grades that had not been saved were recovered."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129601
+    m_Localized: "Changes that had not been saved and were recovered: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129602
+    m_Localized: "The file has changed in the meantime, so these were not written: {0}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

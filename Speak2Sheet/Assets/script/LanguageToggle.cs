@@ -25,6 +25,7 @@ public class LanguageToggle : MonoBehaviour
     private static void OnChanged(int index)
     {
         PlayerPrefs.SetString(PREF_KEY, Codes[index]);
+        PlayerPrefs.Save();
         SetLocale(Codes[index]);
     }
 
