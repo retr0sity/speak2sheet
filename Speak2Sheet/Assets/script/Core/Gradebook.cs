@@ -44,6 +44,7 @@ namespace Speak2Sheet
         private readonly Stack<Change> undoStack = new Stack<Change>();
         private byte[] onDisk; // as opened or last saved here
         private bool backedUp;
+        private readonly Dictionary<(int row, int column), string> textInFile = new Dictionary<(int row, int column), string>(); // of changed cells
 
         // Old Excel and CSV files need the legacy code pages, which are not registered by default.
         static Gradebook() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -62,6 +63,13 @@ namespace Speak2Sheet
         public bool CanUndo => undoStack.Count > 0;
         public bool HasUnsavedChanges { get; private set; }
 
+        /// <summary>The cells whose text differs from the one in the file.</summary>
+        public IReadOnlyCollection<(int row, int column)> UnsavedCells => textInFile.Keys;
+
+        /// <summary>What the file holds for a cell, which may have been changed since.</summary>
+        public string TextInFile(int row, int column)
+            => textInFile.TryGetValue((row, column), out string text) ? text : GetText(row, column);
+
         /// <summary>Copy of the file as it was when opened, made the first time it is saved.</summary>
         public string BackupPath => Path.Combine(
             Path.GetDirectoryName(path) ?? "",
@@ -73,6 +81,9 @@ namespace Speak2Sheet
             byte[] bytes = File.ReadAllBytes(path);
             return new Gradebook(path, bytes, Spreadsheet.Open(bytes));
         }
+
+        /// <summary>A gradebook without a file, which cannot be saved.</summary>
+        internal static Gradebook InMemory(byte[] content) => new Gradebook("", content, Spreadsheet.Open(content));
 
         /// <summary>The text shown for a cell, or "" when it is outside the sheet.</summary>
         public string GetText(int row, int column)
@@ -105,7 +116,7 @@ namespace Speak2Sheet
             while (table.Columns.Count <= column) table.Columns.Add(null, typeof(object));
 
             undoStack.Push(new Change(row, column, file.Write(row, column, value), table.Rows[row][column]));
-            table.Rows[row][column] = value;
+            SetValue(row, column, value);
             file.Recalculate();
             HasUnsavedChanges = true;
             return EditOutcome.Applied;
@@ -117,10 +128,18 @@ namespace Speak2Sheet
             if (undoStack.Count == 0) return false;
             var change = undoStack.Pop();
             change.RestoreCell();
-            table.Rows[change.Row][change.Column] = change.OldValue;
+            SetValue(change.Row, change.Column, change.OldValue);
             file.Recalculate();
             HasUnsavedChanges = true;
             return true;
+        }
+
+        private void SetValue(int row, int column, object value)
+        {
+            string inFile = TextInFile(row, column);
+            table.Rows[row][column] = value;
+            if (GetText(row, column) == inFile) textInFile.Remove((row, column));
+            else textInFile[(row, column)] = inFile;
         }
 
         /// <summary>
@@ -139,7 +158,7 @@ namespace Speak2Sheet
             string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                File.WriteAllBytes(temp, content);
+                Durable.Write(temp, content); // otherwise a power cut right after the swap could leave an empty file
 
                 if (!backedUp)
                 {
@@ -151,6 +170,7 @@ namespace Speak2Sheet
                 else File.Replace(temp, path, null);
                 onDisk = content;
                 HasUnsavedChanges = false;
+                textInFile.Clear();
             }
             finally
             {

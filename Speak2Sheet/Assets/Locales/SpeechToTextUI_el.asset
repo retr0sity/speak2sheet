@@ -330,6 +330,106 @@ MonoBehaviour:
     m_Localized: "{0} (άκουσα: {1})"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129598
+    m_Localized: "Τελευταίος: {0}, {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129599
+    m_Localized: "Ανακτήθηκε 1 βαθμός που δεν είχε αποθηκευτεί."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129600
+    m_Localized: "Ανακτήθηκαν {0} βαθμοί που δεν είχαν αποθηκευτεί."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129601
+    m_Localized: "Αλλαγές που δεν είχαν αποθηκευτεί και ανακτήθηκαν: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129602
+    m_Localized: "Το αρχείο άλλαξε στο μεταξύ, γι' αυτό δεν γράφτηκαν: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129603
+    m_Localized: "Τι νέο υπάρχει στην έκδοση {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129604
+    m_Localized: "Έκδοση {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129605
+    m_Localized: "Τι νέο υπάρχει στην {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129606
+    m_Localized: "Τι άλλαξε;"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129607
+    m_Localized: "Για εξάσκηση, δεν αποθηκεύεται πουθενά"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129608
+    m_Localized: "Παράδειγμα.xlsx"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129609
+    m_Localized: "Βήμα {0} από {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129610
+    m_Localized: "Σωστά!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129611
+    m_Localized: "Πες ένα όνομα"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129612
+    m_Localized: "Πάτησε το μικρόφωνο ή το Space και πες:"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129613
+    m_Localized: "Τώρα πες τον βαθμό"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129614
+    m_Localized: "Το μικρόφωνο ακούει ακόμα, δεν χρειάζεται να το ξαναπατήσεις."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129615
+    m_Localized: "Πάτησε το μικρόφωνο ή το Space και πες:"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129616
+    m_Localized: "Έγινε λάθος;"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129617
+    m_Localized: "Ο τελευταίος βαθμός φαίνεται πάντα με μεγάλα γράμματα. Για να τον πάρεις πίσω, πες:"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129618
+    m_Localized: "Ο τελευταίος βαθμός φαίνεται πάντα με μεγάλα γράμματα. Για να τον πάρεις πίσω, πάτησε το μικρόφωνο ή το Space και πες:"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129619
+    m_Localized: "Αυτό ήταν!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129620
+    m_Localized: "Όλα τα υπόλοιπα είναι εδώ πάνω:"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129621
+    m_Localized: "Άνοιξε το βαθμολόγιό μου"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129622
+    m_Localized: "Πίσω στο βαθμολόγιό μου"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

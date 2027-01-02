@@ -28,6 +28,7 @@ public class ExcelLoader : MonoBehaviour
     [SerializeField] private Button continueButton;  // opens the last file again
     [SerializeField] private TMP_Text continueText;
     [SerializeField] private UnsavedDialog unsavedDialog;
+    [SerializeField] private RecoveryWindow recoveryWindow;
     [SerializeField] private GradeTable table;
     [SerializeField] private GameObject emptyState;
     [SerializeField] private TMP_Text fileNameText;
@@ -50,6 +51,13 @@ public class ExcelLoader : MonoBehaviour
     [SerializeField] private Button undoButton;   // assign in the Inspector
 
     private Gradebook gradebook;
+    private Recovery recovery; // null while another window of the app uses it
+    private string lastStudent = "", lastGrade = "";
+
+    // While the tour shows invented students
+    private bool isPractice;
+    private Gradebook beforePractice;
+    private List<int> columnsBeforePractice;
 
     /// <summary>Raised with a SpeechToTextUI key and its argument when something must be shown to the user.</summary>
     public event Action<string, string> Failed;
@@ -120,6 +128,76 @@ public class ExcelLoader : MonoBehaviour
             undoButton.onClick.AddListener(UndoLastChange);
             undoButton.interactable = false;  // disabled until you have something to undo
         }
+        recovery = Recovery.Open(Path.Combine(Application.persistentDataPath, "recovery"));
+    }
+
+    // --- In case the computer turns off ---
+
+    private void Start()
+    {
+        var left = recovery?.Latest();
+        if (left == null || !File.Exists(left.FilePath)) return;
+        recoveryWindow.Ask(left, () => LoadAndDisplayExcel(left.FilePath), () =>
+        {
+            left.WasOffered = true;
+            if (left.Unsaved.Count > 0) Protect(() => recovery.Write(left)); // comes back when that file is opened
+            else Forget(left.FilePath);
+            ShowFileDialog();
+        });
+    }
+
+    /// <summary>Notes what is open and what is not in the file yet. Called after every change.</summary>
+    private void Remember()
+    {
+        if (isPractice) return;
+        var (graded, students) = CountGrades();
+        Protect(() => recovery?.Write(new RecoveryRecord
+        {
+            FilePath = gradebook.FilePath,
+            Graded = graded, Students = students,
+            LastStudent = lastStudent, LastGrade = lastGrade,
+            Unsaved = RecoveryRecord.UnsavedIn(gradebook, idColumnIndex, nameColumnIndex, gradeColumnIndex)
+        }));
+    }
+
+    private void Forget(string filePath) => Protect(() => recovery?.Remove(filePath));
+
+    /// <summary>Grading goes on even if nothing can be noted, for example because the disk is full.</summary>
+    private static void Protect(Action action)
+    {
+        try { action(); }
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        {
+            Debug.LogWarning($"[Recovery] {e.Message}");
+        }
+    }
+
+    /// <summary>Brings back what was not saved when this file was open last.</summary>
+    /// <returns>Whether there was anything.</returns>
+    private bool RestoreUnsaved(RecoveryRecord left)
+    {
+        if (left == null || left.Unsaved.Count == 0) return false;
+        var lost = left.Restore(gradebook, idColumnIndex, nameColumnIndex);
+        RefreshDisplay();
+        UpdateUndoButton();
+        autoSaveController.TriggerAutoSave();
+
+        var restored = left.Unsaved.Except(lost).ToList();
+        if (lost.Count > 0)
+            Failed?.Invoke("recovery_conflict", string.Join(", ", lost.Select(cell => $"{cell.Student.Trim()}: {(cell.Text == "" ? "-" : cell.Text)}")));
+        else
+            Noticed?.Invoke(restored.Any(cell => !cell.IsGrade) ? "recovered_changes" : restored.Count == 1 ? "recovered_one" : "recovered_grades",
+                new object[] { restored.Count });
+        return true;
+    }
+
+    // Comes only after a proper end: then there is nothing to recover, and what was not saved was given up on purpose
+    private void OnApplicationQuit()
+    {
+        var open = isPractice ? beforePractice : gradebook;
+        if (open != null) Forget(open.FilePath);
+        recovery?.Dispose();
+        recovery = null;
     }
 
     private void UndoLastChange()
@@ -133,9 +211,11 @@ public class ExcelLoader : MonoBehaviour
     {
         if (gradebook == null || !gradebook.Undo()) return false;
 
+        if (!isPractice) lastStudent = lastGrade = "";
         RefreshDisplay();
         UpdateUndoButton();
         autoSaveController.TriggerAutoSave();
+        if (gradebook.HasUnsavedChanges) Remember(); // else saving has done that
         return true;
     }
 
@@ -152,21 +232,23 @@ public class ExcelLoader : MonoBehaviour
         else ShowFileDialog();
     }
 
-    private void ShowFileDialog() => AskAboutUnsaved(() =>
+    public void ShowFileDialog() => AskAboutUnsaved(() =>
         FilePicker.Open("pick_gradebook", Texts.Get("pick_excel"), new[] { ".ods", ".fods", ".csv", ".tsv", ".xls", ".xlsm", ".xlsx" }, LoadAndDisplayExcel));
 
     /// <summary>Continues at once when nothing would be lost.</summary>
-    private void AskAboutUnsaved(Action proceed)
+    public void AskAboutUnsaved(Action proceed)
     {
-        if (gradebook == null || !gradebook.HasUnsavedChanges) proceed();
+        if (!HasUnsavedChanges) proceed();
         else unsavedDialog.Ask(() => { if (TrySave()) proceed(); }, proceed);
     }
+
+    private bool HasUnsavedChanges => gradebook != null && !isPractice && gradebook.HasUnsavedChanges;
 
     private bool quitting;
 
     private bool OnWantsToQuit()
     {
-        if (quitting || gradebook == null || !gradebook.HasUnsavedChanges) return true;
+        if (quitting || !HasUnsavedChanges) return true;
         AskAboutUnsaved(() => { quitting = true; Application.Quit(); });
         return false;
     }
@@ -185,7 +267,7 @@ public class ExcelLoader : MonoBehaviour
     /// <summary>Saves and says so.</summary>
     public void SaveNow()
     {
-        if (TrySave()) Noticed?.Invoke("saved", new object[0]);
+        if (TrySave()) Noticed?.Invoke(isPractice ? "practice" : "saved", new object[0]);
     }
 
     private bool toldAboutOtherVersion; // saving again on purpose then replaces it
@@ -197,11 +279,13 @@ public class ExcelLoader : MonoBehaviour
             Failed?.Invoke("no_file", null);
             return false;
         }
+        if (isPractice) return true;
 
         try
         {
             gradebook.Save(onPurpose && toldAboutOtherVersion);
             toldAboutOtherVersion = false;
+            Remember();
             return true;
         }
         catch (ChangedElsewhereException)
@@ -225,7 +309,9 @@ public class ExcelLoader : MonoBehaviour
     {
         try
         {
-            gradebook = Gradebook.Load(filePath);
+            var opened = Gradebook.Load(filePath);
+            if (gradebook != null) Forget(gradebook.FilePath); // was saved, or given up on purpose
+            gradebook = opened;
             toldAboutOtherVersion = false;
             bool recognised = ApplyDetectedLayout();
             PopulateGrid();
@@ -234,8 +320,13 @@ public class ExcelLoader : MonoBehaviour
             fileNameText.text = Path.GetFileName(filePath);
             SavedSettings.LastFile = gradebook.FilePath;
             HasKnownColumns = recognised;
+            var left = recovery?.Find(gradebook.FilePath);
+            lastStudent = left?.LastStudent ?? "";
+            lastGrade = left?.LastGrade ?? "";
             Loaded?.Invoke();
-            Noticed?.Invoke(recognised ? "columns_found" : "columns_check", new object[]
+            bool restored = RestoreUnsaved(left);
+            Remember();
+            if (!restored) Noticed?.Invoke(recognised ? "columns_found" : "columns_check", new object[]
             {
                 ColumnLetter(idColumnIndex), ColumnLetter(nameColumnIndex), ColumnLetter(gradeColumnIndex)
             });
@@ -247,13 +338,62 @@ public class ExcelLoader : MonoBehaviour
         }
     }
 
+    /// <summary>Whether a gradebook of the user comes back after the tour.</summary>
+    public bool ReturnsFromPractice => beforePractice != null;
+
+    /// <summary>Shows a gradebook that is never saved, until <see cref="ClosePractice"/>.</summary>
+    public void OpenPractice(Gradebook book, string title)
+    {
+        if (!isPractice)
+        {
+            beforePractice = gradebook;
+            columnsBeforePractice = desiredColumns;
+        }
+        isPractice = true;
+        desiredColumns = new List<int>();
+        Display(book, title);
+        Noticed?.Invoke("idle", new object[0]);
+    }
+
+    /// <summary>Shows again what was open before.</summary>
+    public void ClosePractice()
+    {
+        if (!isPractice) return;
+        isPractice = false;
+        desiredColumns = columnsBeforePractice;
+        if (beforePractice != null) Display(beforePractice, Path.GetFileName(beforePractice.FilePath));
+        else
+        {
+            gradebook = null;
+            HasKnownColumns = false;
+            emptyState.SetActive(true);
+            saveButton.interactable = false;
+            fileNameText.text = summaryText.text = "";
+            UpdateUndoButton();
+            Loaded?.Invoke();
+        }
+        beforePractice = null;
+        Noticed?.Invoke("idle", new object[0]);
+    }
+
+    private void Display(Gradebook book, string title)
+    {
+        gradebook = book;
+        HasKnownColumns = ApplyDetectedLayout();
+        PopulateGrid();
+        UpdateUndoButton();
+        saveButton.interactable = true;
+        fileNameText.text = title;
+        Loaded?.Invoke();
+    }
+
     /// <summary>Uses the columns chosen earlier for this file, or else the ones it names itself. What is not recognised keeps its current setting.</summary>
     /// <returns>Whether all three columns are known.</returns>
     private bool ApplyDetectedLayout()
     {
         var layout = HeaderDetector.Detect(gradebook);
         startRowIndex = layout.HeaderRow + 1 ?? 0; // without headers show every row, so nobody is left out
-        var chosen = SavedSettings.ColumnsFor(gradebook.FilePath);
+        var chosen = isPractice ? null : SavedSettings.ColumnsFor(gradebook.FilePath);
         idColumnIndex = chosen?[0] ?? layout.IdColumn ?? idColumnIndex;
         nameColumnIndex = chosen?[1] ?? layout.NameColumn ?? nameColumnIndex;
         gradeColumnIndex = chosen?[2] ?? layout.GradeColumn ?? gradeColumnIndex;
@@ -278,11 +418,16 @@ public class ExcelLoader : MonoBehaviour
         emptyState.SetActive(false);
         table.Show(gradebook, desiredColumns, startRowIndex, gradeColumnIndex);
 
+        var (graded, students) = CountGrades();
+        summaryText.text = isPractice ? Texts.Get("practice") : Texts.Get("summary", graded, students);
+    }
+
+    private (int graded, int students) CountGrades()
+    {
         var names = GetColumn(nameColumnIndex);
         var grades = GetColumn(gradeColumnIndex);
-        int students = names.Count(name => name.Trim().Length > 0);
-        int graded = names.Zip(grades, (name, grade) => name.Trim().Length > 0 && grade.Trim().Length > 0).Count(done => done);
-        summaryText.text = Texts.Get("summary", graded, students);
+        return (names.Zip(grades, (name, grade) => name.Trim().Length > 0 && grade.Trim().Length > 0).Count(done => done),
+            names.Count(name => name.Trim().Length > 0));
     }
 
     private void OnLocaleChanged(Locale locale) => RefreshDisplay();
@@ -356,8 +501,14 @@ public class ExcelLoader : MonoBehaviour
             return false;
         }
 
+        if (colIndex == gradeColumnIndex && !isPractice)
+        {
+            lastStudent = newValue == "" ? "" : StudentName(rowIndex);
+            lastGrade = newValue;
+        }
         UpdateUndoButton();
         autoSaveController.TriggerAutoSave();
+        if (gradebook.HasUnsavedChanges) Remember(); // else saving has done that
         return true;
     }
 

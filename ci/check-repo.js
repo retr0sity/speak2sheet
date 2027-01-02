@@ -51,8 +51,17 @@ for (const shared of files.filter(f => f.startsWith(assets + 'Locales/') && f.en
   for (const [, , key] of entries) keys.add(key.trim());
 }
 for (const file of files.filter(f => f.startsWith(assets + 'script/') && f.endsWith('.cs')))
-  for (const [, key] of read(file).matchAll(/(?:Texts\.Get|ShowStatus|ShowError|Failed\?\.Invoke|Noticed\?\.Invoke)\("(\w+)"/g))
+  for (const [, key] of read(file).matchAll(/(?:Texts\.Get|ShowStatus|ShowError|Failed\?\.Invoke|Noticed\?\.Invoke)\("(\w+)"(?! \+)/g))
     if (!keys.has(key)) report(file, `asks for the text "${key}", which does not exist`);
+
+// The app shows what is new in both languages, and the release on GitHub uses the same text.
+const version = (read('Speak2Sheet/ProjectSettings/ProjectSettings.asset').match(/^ +bundleVersion: (.+)/m) || [])[1];
+const outline = language => read(`${assets}Locales/WhatsNew_${language}.txt`).split('\n').filter(Boolean)
+  .map(line => line.startsWith('# ') ? line : line.startsWith('**') ? '**' : line.startsWith('- ') ? '-' : '?' + line);
+const [english, greek] = [outline('en'), outline('el')];
+if (!english.includes('# ' + version)) report('Speak2Sheet/ProjectSettings/ProjectSettings.asset', `nothing says what is new in version ${version}`);
+if (english.join() !== greek.join()) report(assets + 'Locales/WhatsNew_el.txt', 'does not have the same versions, sections and items as the English one');
+for (const line of [...english, ...greek].filter(line => line.startsWith('?'))) report(assets + 'Locales/WhatsNew_en.txt', `has a line that nobody will see: "${line.slice(1)}"`);
 
 for (const { file, text } of problems)
   console.log(process.env.GITHUB_ACTIONS ? `::error file=${file}::${file}: ${text}` : `${file}: ${text}`);
