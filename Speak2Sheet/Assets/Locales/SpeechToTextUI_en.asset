@@ -362,6 +362,70 @@ MonoBehaviour:
     m_Localized: "What changed?"
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129607
+    m_Localized: "For practice, it is not saved anywhere"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129608
+    m_Localized: "Example.xlsx"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129609
+    m_Localized: "Step {0} of {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129610
+    m_Localized: "Correct!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129611
+    m_Localized: "Say a name"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129612
+    m_Localized: "Press the microphone or Space, and say:"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129613
+    m_Localized: "Now say the grade"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129614
+    m_Localized: "The microphone is still listening, so there is no need to press it again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129615
+    m_Localized: "Press the microphone or Space, and say:"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129616
+    m_Localized: "Made a mistake?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129617
+    m_Localized: "The last grade is always shown in large text. To take it back, say:"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129618
+    m_Localized: "The last grade is always shown in large text. To take it back, press the microphone or Space, and say:"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129619
+    m_Localized: "That was it!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129620
+    m_Localized: "Everything else is up here:"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129621
+    m_Localized: "Open my gradebook"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129622
+    m_Localized: "Back to my gradebook"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

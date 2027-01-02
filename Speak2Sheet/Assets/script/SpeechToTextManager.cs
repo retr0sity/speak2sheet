@@ -26,6 +26,7 @@ public class SpeechToTextManager : MonoBehaviour
     [SerializeField] private RecoveryWindow recoveryWindow;
     [SerializeField] private Updater updater;
     [SerializeField] private WhatsNew whatsNew;
+    [SerializeField] private Tour tour;
     [SerializeField] private Sounds sounds;
     [SerializeField] private LanguageCard languageCard;
     [SerializeField] private int maxDurationSec = 60;
@@ -142,9 +143,36 @@ public class SpeechToTextManager : MonoBehaviour
     /// <summary>While a window is open or a cell is edited, neither the Space key nor speech is meant for grading.</summary>
     private bool IsBusyElsewhere()
     {
-        if (FileBrowser.IsOpen || settings.IsOpen || unsavedDialog.IsOpen || recoveryWindow.IsOpen || updater.IsOpen || whatsNew.IsOpen) return true;
+        if (FileBrowser.IsOpen || settings.IsOpen || unsavedDialog.IsOpen || recoveryWindow.IsOpen || updater.IsOpen || whatsNew.IsOpen || tour.IsBusy) return true;
         var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
         return selected != null && selected.TryGetComponent(out TMP_InputField field) && field.isFocused;
+    }
+
+    // --- For the tour ---
+
+    /// <summary>Raised after something that was said, or a click on a student, was carried out.</summary>
+    public event Action<ReplyKind> Carried;
+
+    /// <summary>Whether listening may start without a click, for example after opening a gradebook.</summary>
+    public bool ListensByItself { get; set; } = true;
+
+    public bool IsListening => isListening;
+    public string Language => SpeechLanguages[speechLanguage];
+
+    /// <summary>The student whose grade is expected, or -1.</summary>
+    public int Student => dialogue.Student;
+
+    public void Pick(int student) => Carry(dialogue.Pick(student));
+
+    /// <summary>Does the same as when it is said.</summary>
+    public void Hear(string words) => Carry(words);
+
+    public void UseLanguage(string code)
+    {
+        int index = Array.IndexOf(SpeechLanguages, code);
+        if (index == speechLanguage) return;
+        speechLanguages.Show(index);
+        OnSpeechLanguageChanged(index);
     }
 
     // --- Messages ---
@@ -281,7 +309,7 @@ public class SpeechToTextManager : MonoBehaviour
         ShowDialogue();
 
         // Opening a gradebook is the wish to grade it. Not before the columns are right, though.
-        if (SavedSettings.HandsFree && excelLoader.HasKnownColumns && ListeningProblem() == null) StartListening();
+        if (ListensByItself && SavedSettings.HandsFree && excelLoader.HasKnownColumns && ListeningProblem() == null) StartListening();
     }
 
     private void OnRecordButtonClicked()
@@ -323,7 +351,7 @@ public class SpeechToTextManager : MonoBehaviour
         panel.SetListening(true);
     }
 
-    private void StopListening()
+    public void StopListening()
     {
         microphone.Stop();
         isListening = false;
@@ -441,6 +469,12 @@ public class SpeechToTextManager : MonoBehaviour
 
     private void Carry(Reply reply)
     {
+        CarryOut(reply);
+        Carried?.Invoke(reply.Kind);
+    }
+
+    private void CarryOut(Reply reply)
+    {
         switch (reply.Kind)
         {
             case ReplyKind.None:
@@ -487,7 +521,7 @@ public class SpeechToTextManager : MonoBehaviour
         }
 
         // The grade comes next: without hands-free listening, at least save the click for it
-        if (dialogue.Student >= 0 && !isListening && !SavedSettings.HandsFree && reply.Kind != ReplyKind.NoGrade) TryStartListening();
+        if (ListensByItself && dialogue.Student >= 0 && !isListening && !SavedSettings.HandsFree && reply.Kind != ReplyKind.NoGrade) TryStartListening();
     }
 
     private void ShowDialogue()

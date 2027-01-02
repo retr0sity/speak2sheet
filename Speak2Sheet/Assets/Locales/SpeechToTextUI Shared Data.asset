@@ -359,6 +359,70 @@ MonoBehaviour:
     m_Key: what_changed
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129607
+    m_Key: practice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129608
+    m_Key: practice_file
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129609
+    m_Key: tour_step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129610
+    m_Key: tour_good
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129611
+    m_Key: tour_title_1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129612
+    m_Key: tour_text_1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129613
+    m_Key: tour_title_2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129614
+    m_Key: tour_text_2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129615
+    m_Key: tour_text_2_press
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129616
+    m_Key: tour_title_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129617
+    m_Key: tour_text_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129618
+    m_Key: tour_text_3_press
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129619
+    m_Key: tour_title_4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129620
+    m_Key: tour_text_4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129621
+    m_Key: tour_finish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129622
+    m_Key: tour_return
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

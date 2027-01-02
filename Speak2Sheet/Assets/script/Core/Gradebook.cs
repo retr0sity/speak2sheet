@@ -82,6 +82,9 @@ namespace Speak2Sheet
             return new Gradebook(path, bytes, Spreadsheet.Open(bytes));
         }
 
+        /// <summary>A gradebook without a file, which cannot be saved.</summary>
+        internal static Gradebook InMemory(byte[] content) => new Gradebook("", content, Spreadsheet.Open(content));
+
         /// <summary>The text shown for a cell, or "" when it is outside the sheet.</summary>
         public string GetText(int row, int column)
             => Contains(row, column) ? table.Rows[row][column]?.ToString() ?? "" : "";

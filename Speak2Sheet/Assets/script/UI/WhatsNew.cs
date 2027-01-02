@@ -22,6 +22,7 @@ public class WhatsNew : MonoBehaviour
     [SerializeField] private SpeechToTextManager speech;
     [SerializeField] private RecoveryWindow recoveryWindow;
     [SerializeField] private SettingsPanel settings;
+    [SerializeField] private Tour tour;
     [SerializeField] private TextAsset greek;
     [SerializeField] private TextAsset english;
 
@@ -59,8 +60,9 @@ public class WhatsNew : MonoBehaviour
 
     private IEnumerator Start()
     {
+        bool isFirst = SavedSettings.IsFirstStart;
         string last = SavedSettings.LastVersion;
-        if (last == "" && !SavedSettings.IsFirstStart) last = BeforeThisExisted;
+        if (last == "" && !isFirst) last = BeforeThisExisted;
         ShowSettingsText();
         yield return null; // after the other messages at the start
 
@@ -73,6 +75,7 @@ public class WhatsNew : MonoBehaviour
             else if (Since(last).Count > 0) speech.OfferMore("what_changed", () => Open(last));
         }
         SavedSettings.LastVersion = installed;
+        if (isFirst) tour.Welcome();
     }
 
     private void Update()

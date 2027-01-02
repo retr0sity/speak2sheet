@@ -51,7 +51,7 @@ for (const shared of files.filter(f => f.startsWith(assets + 'Locales/') && f.en
   for (const [, , key] of entries) keys.add(key.trim());
 }
 for (const file of files.filter(f => f.startsWith(assets + 'script/') && f.endsWith('.cs')))
-  for (const [, key] of read(file).matchAll(/(?:Texts\.Get|ShowStatus|ShowError|Failed\?\.Invoke|Noticed\?\.Invoke)\("(\w+)"/g))
+  for (const [, key] of read(file).matchAll(/(?:Texts\.Get|ShowStatus|ShowError|Failed\?\.Invoke|Noticed\?\.Invoke)\("(\w+)"(?! \+)/g))
     if (!keys.has(key)) report(file, `asks for the text "${key}", which does not exist`);
 
 // The app shows what is new in both languages, and the release on GitHub uses the same text.
