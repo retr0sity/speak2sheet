@@ -2,6 +2,7 @@
 const defaults = {
   language: navigator.language.startsWith("el") ? "el" : "en", speech: "el", look: "auto",
   handsFree: true, sounds: true, autoSave: true, textSize: "normal", pause: "normal", columns: {},
+  version: "", // of the website, when it was used last
 };
 
 const load = () => {
@@ -12,7 +13,9 @@ const load = () => {
   }
 };
 
-export const settings = { ...defaults, ...load() };
+const saved = load();
+export const isNewHere = Object.keys(saved).length === 0;
+export const settings = { ...defaults, ...saved };
 
 export function change(name, value) {
   settings[name] = value;

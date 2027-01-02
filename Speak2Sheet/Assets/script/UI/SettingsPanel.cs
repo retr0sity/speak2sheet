@@ -7,7 +7,8 @@ public class SettingsPanel : MonoBehaviour
     [SerializeField] private GameObject window;
     [SerializeField] private Button openButton;
     [SerializeField] private Button[] closeButtons;
-    [SerializeField] private EmailWindow emailWindow; // opens on top of this one
+    [SerializeField] private EmailWindow emailWindow; // these open on top of this one
+    [SerializeField] private WhatsNew whatsNew;
     [SerializeField] private SegmentedControl tabs;
     [SerializeField] private GameObject[] pages; // in the order of the tabs
 
@@ -26,6 +27,7 @@ public class SettingsPanel : MonoBehaviour
     {
         if (!IsOpen || !Input.GetKeyDown(KeyCode.Escape)) return;
         if (emailWindow.IsOpen) emailWindow.Close();
+        else if (whatsNew.IsOpen) whatsNew.Close();
         else Close();
     }
 
@@ -41,5 +43,5 @@ public class SettingsPanel : MonoBehaviour
         for (int i = 0; i < pages.Length; i++) pages[i].SetActive(i == index);
     }
 
-    private void Close() => window.SetActive(false);
+    public void Close() => window.SetActive(false);
 }

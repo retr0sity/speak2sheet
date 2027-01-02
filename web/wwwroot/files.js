@@ -71,7 +71,7 @@ const database = new Promise((resolve, reject) => {
 
 async function inStore(mode, action) {
   try {
-    const store = (await database).transaction("files", mode).objectStore("files");
+    const store = (await database).transaction("files", mode, { durability: "strict" }).objectStore("files");
     return await new Promise((resolve, reject) => {
       const request = action(store);
       request.onsuccess = () => resolve(request.result);

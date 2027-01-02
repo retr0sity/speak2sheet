@@ -19,7 +19,7 @@ Transferring grades from exam papers to a spreadsheet is slow and prone to error
 - **Offline speech recognition** in Greek and English, on an ordinary processor.
 - **Tolerant student search** by spelling and by sound, so that small recognition errors do not matter.
 - **Automatic detection** of the header row and of the ID, name and grade columns.
-- **Safe editing.** Every change can be undone, the original file is kept as a backup, and changes made by another program are never overwritten without notice.
+- **Safe editing.** Every change can be undone, the original file is kept as a backup, and changes made by another program are never overwritten without notice. After a power cut, the application offers to continue from the last grade.
 - **Audible confirmation** of every step, so that the eyes can stay on the paper.
 - **Interface** in Greek and English, with a light and a dark appearance.
 
@@ -64,9 +64,11 @@ In addition, the model now stays loaded while the application runs. Before, a se
 
 When a new version is out, an **Update** button appears at the top. On Windows it downloads and installs the new version, without the speech model if that has not changed. On Linux it opens the download page.
 
-For this the app asks GitHub for the latest release when it starts. That is its only connection to the internet, and it sends nothing about you or your gradebooks. You can turn it off in the settings.
+For this the app asks GitHub for the latest release when it starts. That is its only connection to the internet, and it sends nothing about you or your gradebooks. You can turn it off in the settings. After an update the app shows once what changed, and **Settings** has the same notes. They come with the app.
 
 ## Usage
+
+The first start offers a tour of about one minute, in which you grade invented students. Nothing from it is saved. You can start it again in **Settings**. The interface is in Greek if the system is, and otherwise in English.
 
 ### 1. Open a Gradebook
 
@@ -123,6 +125,7 @@ If you prefer to press a button before and after speaking, switch off **Listen h
 
 - The file is saved after every change. If you switch that off in **Settings**, use **Save**; the app reminds you before unsaved grades would be lost
 - The first save keeps a copy of the original next to it, for example `grades.backup.xlsx`
+- If the computer turns off while a gradebook is open, the app offers to continue with it at the next start and brings back grades that were not saved yet. For this it notes the open file, the last grade and the unsaved changes in your user folder on this computer. The note is deleted when you close the app. If you choose another file instead, unsaved grades are kept for up to 60 days, until you open that gradebook again
 - Close the file in Excel first, because Excel locks it
 - Formulas such as averages are updated
 

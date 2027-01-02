@@ -28,6 +28,9 @@ public static partial class Session
     private static int changes, storedChanges, beingStoredChanges;
     private static int firstRow, idColumn = 3, nameColumn = 1, gradeColumn = 7;
     private static int? firstNameColumn;
+    private static string[][] storedTexts, beingStoredTexts; // what the cells of the real file show
+
+    private static Action afterPractice; // brings back what was open before the tour
 
     // --- Gradebook ---
 
@@ -41,7 +44,12 @@ public static partial class Session
         var opened = Gradebook.Load(path);
         if (book != null) Directory.Delete(Path.GetDirectoryName(book.FilePath), true);
         book = opened;
+        stored = content;
+        return Show(columns);
+    }
 
+    private static string Show(int[] columns)
+    {
         var layout = HeaderDetector.Detect(book);
         firstRow = layout.HeaderRow + 1 ?? 0; // without headers show every row, so nobody is left out
         bool chosen = columns.Length == 3;
@@ -49,7 +57,7 @@ public static partial class Session
         nameColumn = chosen ? columns[1] : layout.NameColumn ?? nameColumn;
         gradeColumn = chosen ? columns[2] : layout.GradeColumn ?? gradeColumn;
         FindFirstNames();
-        stored = content;
+        storedTexts = Texts(book);
         storedChanges = changes;
         dialogue.Reset();
         languageHint.Reset();
@@ -59,6 +67,47 @@ public static partial class Session
         state["recognised"] = chosen || layout.IsComplete;
         return state.ToJsonString();
     }
+
+    /// <summary>Tells what the real file holds when the opened content has unsaved changes from an earlier visit.</summary>
+    [JSExport]
+    internal static void OpenedUnsaved(byte[] inFile)
+    {
+        stored = inFile;
+        storedTexts = Texts(Gradebook.InMemory(inFile));
+        changes++;
+    }
+
+    /// <summary>Shows the invented students of the tour until <see cref="ClosePractice"/>.</summary>
+    [JSExport]
+    internal static string OpenPractice(string language)
+    {
+        if (afterPractice == null)
+        {
+            var before = (book, stored, storedTexts, changes, storedChanges, firstRow, idColumn, nameColumn, gradeColumn, firstNameColumn);
+            afterPractice = () => (book, stored, storedTexts, changes, storedChanges, firstRow, idColumn, nameColumn, gradeColumn, firstNameColumn) = before;
+        }
+        book = Practice.Open(language);
+        return Show(Array.Empty<int>());
+    }
+
+    /// <returns>The gradebook that was open before, or nothing.</returns>
+    [JSExport]
+    internal static string ClosePractice()
+    {
+        afterPractice();
+        afterPractice = null;
+        dialogue.Reset();
+        languageHint.Reset();
+        segmenter.Reset();
+        return book == null ? "" : State().ToJsonString();
+    }
+
+    /// <summary>What the tour asks the user to say.</summary>
+    [JSExport]
+    internal static string[] PracticeWords(string language) => Practice.Words(language);
+
+    [JSExport]
+    internal static string PickPractice() => Pick(Practice.Student);
 
     [JSExport]
     internal static string SetColumns(int id, int name, int grade)
@@ -134,15 +183,67 @@ public static partial class Session
         book.Save(replaceOtherVersion: true); // only to the copy in memory
         beingStored = File.ReadAllBytes(book.FilePath);
         beingStoredChanges = changes;
+        beingStoredTexts = Texts(book);
         return beingStored;
     }
 
     [JSExport]
-    internal static void Stored() => (stored, storedChanges) = (beingStored, beingStoredChanges);
+    internal static void Stored() => (stored, storedTexts, storedChanges) = (beingStored, beingStoredTexts, beingStoredChanges);
+
+    /// <summary>The file with all changes, to keep in the browser in the meantime.</summary>
+    [JSExport]
+    internal static byte[] Snapshot()
+    {
+        book.Save(replaceOtherVersion: true);
+        return File.ReadAllBytes(book.FilePath);
+    }
+
+    /// <summary>What the real file holds.</summary>
+    [JSExport]
+    internal static byte[] InFile() => stored;
+
+    /// <summary>How many grades and how many other cells differ from the real file.</summary>
+    [JSExport]
+    internal static int[] CountUnsaved()
+    {
+        var counts = new int[2];
+        var now = Texts(book);
+        for (int row = 0; row < now.Length; row++)
+            for (int column = 0; column < now[row].Length; column++)
+                if (now[row][column] != (storedTexts.ElementAtOrDefault(row)?.ElementAtOrDefault(column) ?? ""))
+                    counts[column == gradeColumn ? 0 : 1]++;
+        return counts;
+    }
+
+    private static string[][] Texts(Gradebook shown)
+        => Enumerable.Range(0, shown.RowCount)
+            .Select(row => Enumerable.Range(0, shown.ColumnCount).Select(column => shown.GetText(row, column)).ToArray()).ToArray();
 
     /// <summary>Whether another program changed the file since it was opened or stored.</summary>
     [JSExport]
     internal static bool ChangedElsewhere(byte[] onDisk) => !onDisk.AsSpan().SequenceEqual(stored);
+
+    // --- After an update ---
+
+    /// <summary>What is new since another version, or only in this one if that is empty.</summary>
+    [JSExport]
+    internal static string WhatsNew(string notes, string before, string installed)
+    {
+        var all = PatchNotes.Read(notes);
+        var shown = before == "" ? all.Where(one => one.Version == installed) : PatchNotes.Since(all, before, installed);
+        return new JsonArray(shown.Select(one => (JsonNode)new JsonObject
+        {
+            ["version"] = one.Version,
+            ["sections"] = new JsonArray(one.Sections.Select(section => (JsonNode)new JsonObject
+            {
+                ["title"] = section.Title,
+                ["items"] = new JsonArray(section.Items.Select(item => (JsonNode)item).ToArray())
+            }).ToArray())
+        }).ToArray()).ToJsonString();
+    }
+
+    [JSExport]
+    internal static bool IsBigStep(string before, string installed) => PatchNotes.IsBigStep(before, installed);
 
     // --- Speech ---
 

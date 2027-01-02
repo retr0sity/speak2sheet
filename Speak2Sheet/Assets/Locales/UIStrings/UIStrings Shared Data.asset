@@ -243,6 +243,90 @@ MonoBehaviour:
     m_Key: pause_hint
     m_Metadata:
       m_Items: []
+  - m_Id: 205126804740534272
+    m_Key: resume_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205126804786671616
+    m_Key: resume_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205126804807643136
+    m_Key: resume_other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205126804811837440
+    m_Key: resume_go
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205128477630296064
+    m_Key: news_github
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205128477693210624
+    m_Key: news_ok
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205128477701599232
+    m_Key: news_show
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113459187712
+    m_Key: welcome_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113505325056
+    m_Key: welcome_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113513713664
+    m_Key: welcome_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113513713665
+    m_Key: welcome_say
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113517907968
+    m_Key: welcome_save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113517907969
+    m_Key: welcome_offline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113522102272
+    m_Key: welcome_skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113522102273
+    m_Key: welcome_try
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113576628224
+    m_Key: tour_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113580822528
+    m_Key: tour_save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113580822529
+    m_Key: tour_settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113585016832
+    m_Key: tour_next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113585016833
+    m_Key: tour_setting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113585016834
+    m_Key: tour_start
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

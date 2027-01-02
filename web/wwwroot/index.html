@@ -40,7 +40,7 @@
       <h2 id="prompt" data-text="loading_page"></h2>
       <p id="hint"></p>
       <button id="record" class="record" data-label="record"><span class="level"></span><span class="spinner"></span><i class="icon microphone"></i></button>
-      <div class="outcome"><p id="status" role="status"></p><div id="graded" aria-hidden="true" hidden></div></div>
+      <div class="outcome"><p id="status" role="status"></p><button id="whatChanged" class="link" hidden></button><div id="graded" aria-hidden="true" hidden></div></div>
       <ol id="results"></ol>
       <div id="tips">
         <h3 data-text="tips_title"></h3>
@@ -75,6 +75,8 @@
             <label><input type="radio" name="look" value="auto"><span data-text="look_auto"></span></label><label><input type="radio" name="look" value="light"><span data-text="look_light"></span></label><label><input type="radio" name="look" value="dark"><span data-text="look_dark"></span></label></fieldset>
           <label class="row"><span data-text="hands_free"></span><input type="checkbox" name="handsFree"></label>
           <label class="row"><span data-text="sounds"></span><input type="checkbox" name="sounds"></label>
+          <div class="row"><span data-text="tour_setting"></span><button type="button" id="tourStart" class="button" data-text="tour_start"></button></div>
+          <div class="row"><span id="newsSetting"></span><button type="button" id="newsShow" class="button" data-text="news_show"></button></div>
         </div>
         <div id="gradebook" role="tabpanel" aria-labelledby="tabGradebook">
           <div id="columns" class="columns">
@@ -115,5 +117,47 @@
       <div class="choices"><button value="cancel" class="button" data-text="unsaved_cancel"></button><button value="discard" class="button" data-text="unsaved_discard"></button><button value="save" class="button main" data-text="unsaved_save"></button></div>
     </form>
   </dialog>
+
+  <dialog id="resume">
+    <form method="dialog">
+      <h2 data-text="resume_title"></h2>
+      <p id="resumeText"></p>
+      <div class="last"><i class="icon sheet"></i><div><strong id="resumeFile"></strong><span id="resumeCount"></span><span id="resumeLast"></span></div></div>
+      <p id="resumeUnsaved"></p>
+      <div class="choices"><button value="other" class="button" data-text="resume_other"></button><button value="continue" class="button main" data-text="resume_go" autofocus></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="news">
+    <form method="dialog">
+      <h2 id="newsTitle"></h2>
+      <div id="notes"></div>
+      <div class="choices"><a id="newsPage" class="button" target="_blank" rel="noopener" data-text="news_github"></a><button class="button main" data-text="news_ok" autofocus></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="welcome">
+    <form method="dialog">
+      <div class="top"><img class="logo" src="images/logo-128.png" alt="">
+        <fieldset><label><input type="radio" name="language" value="el"><span>Ελληνικά</span></label><label><input type="radio" name="language" value="en"><span>English</span></label></fieldset></div>
+      <h2 data-text="welcome_title"></h2>
+      <p data-text="welcome_text"></p>
+      <div class="three"><div><i class="icon folder"></i><span data-text="welcome_open"></span></div><div><i class="icon microphone"></i><span data-text="welcome_say"></span></div><div><i class="icon save"></i><span data-text="welcome_save"></span></div></div>
+      <p class="small" data-text="welcome_offline"></p>
+      <div class="choices"><button value="skip" class="button" data-text="welcome_skip"></button><button value="try" class="button main" data-text="welcome_try" autofocus></button></div>
+    </form>
+  </dialog>
+
+  <div id="tour" hidden>
+    <div id="tourSpot"></div>
+    <div id="tourCard" role="dialog" aria-labelledby="tourTitle" aria-describedby="tourText tourWords" tabindex="-1">
+      <span id="tourStep"></span>
+      <h2 id="tourTitle"></h2>
+      <p id="tourText"></p>
+      <strong id="tourWords"></strong>
+      <ul id="tourPlaces"><li><i class="icon folder"></i><span data-text="tour_open"></span></li><li><i class="icon save"></i><span data-text="tour_save"></span></li><li><i class="icon settings"></i><span data-text="tour_settings"></span></li></ul>
+      <div class="choices"><button id="tourSkip" class="button" data-text="welcome_skip"></button><button id="tourNext" class="button main" data-text="tour_next"></button><button id="tourFinish" class="button main"></button></div>
+    </div>
+  </div>
 </body>
 </html>

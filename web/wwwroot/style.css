@@ -104,7 +104,8 @@ dialog p { color: var(--ink-soft); }
 .about { display: flex; align-items: center; gap: 12px; }
 .about span { display: block; color: var(--ink-soft); font-size: 13px; }
 #about p { margin-top: 14px; }
-a.button { text-decoration: none; }
+a.button { color: inherit; text-decoration: none; }
+a.button.main { color: #fff; }
 #unsaved, #about { width: min(440px, var(--width)); }
 .choices { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 22px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
@@ -133,6 +134,38 @@ input[type=checkbox]:checked::after { transform: translateX(18px); }
 .columns span { font-size: 13px; color: var(--ink-soft); }
 select { width: 100%; height: 40px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--page); font-weight: 600; }
 
+
+.link { border: 0; background: none; color: var(--mint); font-weight: 600; text-decoration: underline; cursor: pointer; }
+.small { font-size: 13px; }
+#resume { width: min(480px, var(--width)); }
+.last { display: flex; align-items: center; gap: 16px; margin: 18px 0 12px; padding: 16px; border-radius: 14px; background: var(--mint-soft); overflow-wrap: anywhere; }
+.last .icon { width: 30px; height: 30px; color: var(--green-ink); }
+.last span { display: block; color: var(--ink-soft); }
+#resumeUnsaved { color: var(--green-ink); font-weight: 600; }
+#notes h3 { margin: 16px 0 6px; color: var(--green-ink); font-size: 15px; font-weight: 600; }
+#notes ul { padding-left: 20px; }
+#notes li { margin-top: 5px; }
+#notes li::marker { color: var(--green-ink); }
+#news .choices { justify-content: space-between; }
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.top .logo { width: 52px; height: 52px; border-radius: 12px; }
+.top fieldset label:first-child span { border-radius: 10px 0 0 10px; }
+.top fieldset input:checked + span { border-radius: 10px !important; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0 14px; }
+.three div { padding: 16px 8px; border-radius: 14px; background: var(--mint-soft); font-weight: 600; text-align: center; }
+.three .icon { display: block; width: 28px; height: 28px; margin: 0 auto 10px; color: var(--green-ink); }
+#tourSpot { position: fixed; z-index: 5; border: 3px solid var(--mint); border-radius: 21px; box-shadow: 0 0 0 200vmax rgb(4 18 10 / .5); pointer-events: none; }
+#tourCard { position: fixed; z-index: 6; width: min(350px, calc(100vw / var(--size, 1) - 24px)); padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 12px 40px rgb(0 0 0 / .3); outline: none; }
+#tourCard h2 { margin: 4px 0 6px; font-size: 20px; }
+#tourCard p { color: var(--ink-soft); }
+#tourStep { color: var(--green-ink); font-size: 13px; font-weight: 600; }
+#tourWords { display: block; margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--mint-soft); color: var(--green-ink); font-size: 18px; }
+#tourPlaces { display: grid; gap: 9px; margin-top: 12px; padding: 0; list-style: none; }
+#tourPlaces li { display: flex; align-items: center; gap: 10px; }
+#tourPlaces .icon { color: var(--green-ink); }
+#tourCard .choices { justify-content: space-between; margin-top: 16px; }
+#tourFinish { margin-left: auto; }
+
 /* Little room, because of the screen or the text size: see showSize in app.js */
 .compact header { gap: 8px; }
 .compact h1 { display: none; }
@@ -159,6 +192,9 @@ select { width: 100%; height: 40px; margin-top: 4px; padding: 0 10px; border: 1p
   #languageCard:not(:empty) { margin-top: 12px; }
   .keys, main:has(#empty[hidden]) #tips { display: none; }
   .columns { grid-template-columns: 1fr; }
+  .three { grid-template-columns: 1fr; gap: 8px; }
+  .three div { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; }
+  .three .icon { margin: 0; }
   fieldset { flex-wrap: wrap; }
   legend { width: 100%; }
 }

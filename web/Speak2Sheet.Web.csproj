@@ -15,7 +15,7 @@
   <ItemGroup>
     <Compile Include="*.cs" />
     <!-- Not the parts that belong to a desktop: the speech library, updates, processor cores -->
-    <Compile Include="$(Core)*.cs" Exclude="$(Core)SpeechEngine.cs;$(Core)Installation.cs;$(Core)Release.cs;$(Core)ProcessorCores.cs" LinkBase="Core" />
+    <Compile Include="$(Core)*.cs" Exclude="$(Core)SpeechEngine.cs;$(Core)Installation.cs;$(Core)ProcessorCores.cs" LinkBase="Core" />
     <Reference Include="$(Unity)Packages/*/lib/*/*.dll" Exclude="$(Unity)Packages/System.*/**" />
     <Reference Include="$(Unity)Plugins/ExcelDataReader*.dll" />
   </ItemGroup>

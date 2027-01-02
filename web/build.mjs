@@ -25,6 +25,8 @@ for (const licence of ["Inter-LICENSE.txt", "cohere-transcribe-LICENSE.txt"]) co
 copy(assets + "Packages/NPOI.2.7.3/LICENSE", "licenses/NPOI-LICENSE.txt");
 
 const texts = { ...unityTexts("SpeechToTextUI"), ...unityTexts("UIStrings/UIStrings"), ...JSON.parse(fs.readFileSync("texts.json", "utf8")) };
+const notes = (language) => fs.readFileSync(`${assets}Locales/WhatsNew_${language}.txt`, "utf8");
+texts.notes = { en: notes("en"), el: notes("el") };
 texts.version = fs.readFileSync("../Speak2Sheet/ProjectSettings/ProjectSettings.asset", "utf8").match(/bundleVersion: (\S+)/)[1];
 fs.writeFileSync("dist/texts.json", JSON.stringify(texts));
 
@@ -33,7 +35,8 @@ for (const file of ["ort.webgpu.min.mjs", "ort-wasm-simd-threaded.asyncify.mjs",
 
 fs.writeFileSync("dist/.nojekyll", ""); // GitHub Pages would leave out _framework otherwise
 
-const missing = [...fs.readFileSync("wwwroot/index.html", "utf8").matchAll(/data-(?:text|label)="(\w+)"/g), ...fs.readFileSync("wwwroot/app.js", "utf8").matchAll(/(?:say|fail|text)\("(\w+)"/g)]
+const code = ["app.js", "tour.js"].map((file) => fs.readFileSync("wwwroot/" + file, "utf8")).join("\n");
+const missing = [...fs.readFileSync("wwwroot/index.html", "utf8").matchAll(/data-(?:text|label)="(\w+)"/g), ...code.matchAll(/(?:say|fail|text)\("(\w+)"(?! \+)/g)]
   .map((match) => match[1]).filter((key) => !texts[key]?.en || !texts[key]?.el);
 if (missing.length) throw new Error("Texts that do not exist: " + [...new Set(missing)].join(", "));
 
