@@ -43,5 +43,5 @@ public class SettingsPanel : MonoBehaviour
         for (int i = 0; i < pages.Length; i++) pages[i].SetActive(i == index);
     }
 
-    private void Close() => window.SetActive(false);
+    public void Close() => window.SetActive(false);
 }

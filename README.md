@@ -68,6 +68,8 @@ For this the app asks GitHub for the latest release when it starts. That is its 
 
 ## Usage
 
+The first start offers a tour of about one minute, in which you grade invented students. Nothing from it is saved. You can start it again in **Settings**. The interface is in Greek if the system is, and otherwise in English.
+
 ### 1. Open a Gradebook
 
 Press **Open** and choose a file. The first sheet is used.

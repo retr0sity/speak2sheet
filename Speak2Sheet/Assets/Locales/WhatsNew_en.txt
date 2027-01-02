@@ -1,6 +1,7 @@
 # 1.7.0
 **New**
 - If the computer turns off while you are grading, the app offers to continue from the last grade and brings back grades that were not saved yet
+- A short tour lets new users try the app with invented students. You can start it in Settings
 - After an update the app shows what changed. You can read it again in Settings
 
 **Improved**

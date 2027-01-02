@@ -274,6 +274,63 @@ MonoBehaviour:
     m_Localized: Show
     m_Metadata:
       m_Items: []
+  - m_Id: 205130113459187712
+    m_Localized: Welcome to Speak2Sheet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113505325056
+    m_Localized: Say a grade and it is written into your file, while your eyes stay
+      on the exam paper.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113513713664
+    m_Localized: Open your gradebook
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113513713665
+    m_Localized: Say a name and a grade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113517907968
+    m_Localized: Save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113517907969
+    m_Localized: Your voice and your grades never leave this computer.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113522102272
+    m_Localized: Skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113522102273
+    m_Localized: Try it in 1 minute
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113576628224
+    m_Localized: Open your own gradebook
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113580822528
+    m_Localized: Save the grades
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113580822529
+    m_Localized: Change settings, or see this tour again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113585016832
+    m_Localized: Next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113585016833
+    m_Localized: Quick tour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 205130113585016834
+    m_Localized: Start
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
