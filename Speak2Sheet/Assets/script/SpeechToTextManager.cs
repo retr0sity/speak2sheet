@@ -25,6 +25,7 @@ public class SpeechToTextManager : MonoBehaviour
     [SerializeField] private UnsavedDialog unsavedDialog;
     [SerializeField] private RecoveryWindow recoveryWindow;
     [SerializeField] private Updater updater;
+    [SerializeField] private WhatsNew whatsNew;
     [SerializeField] private Sounds sounds;
     [SerializeField] private LanguageCard languageCard;
     [SerializeField] private int maxDurationSec = 60;
@@ -141,7 +142,7 @@ public class SpeechToTextManager : MonoBehaviour
     /// <summary>While a window is open or a cell is edited, neither the Space key nor speech is meant for grading.</summary>
     private bool IsBusyElsewhere()
     {
-        if (FileBrowser.IsOpen || settings.IsOpen || unsavedDialog.IsOpen || recoveryWindow.IsOpen || updater.IsOpen) return true;
+        if (FileBrowser.IsOpen || settings.IsOpen || unsavedDialog.IsOpen || recoveryWindow.IsOpen || updater.IsOpen || whatsNew.IsOpen) return true;
         var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
         return selected != null && selected.TryGetComponent(out TMP_InputField field) && field.isFocused;
     }
@@ -150,6 +151,9 @@ public class SpeechToTextManager : MonoBehaviour
 
     /// <summary>Shows a message that has nothing to do with speech.</summary>
     public void Announce(string key, params object[] args) => ShowStatus(key, args);
+
+    /// <summary>Adds a button to the message, until the next one.</summary>
+    public void OfferMore(string key, Action clicked) => panel.ShowMore(Texts.Get(key), clicked);
 
     private void ShowStatus(string key, params object[] args) => SetStatus(key, args, false);
 

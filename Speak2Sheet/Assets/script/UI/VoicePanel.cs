@@ -10,6 +10,8 @@ public class VoicePanel : MonoBehaviour
     [SerializeField] private TMP_Text promptText;
     [SerializeField] private TMP_Text hintText;
     [SerializeField] private TMP_Text statusText;
+    [SerializeField] private Button moreButton; // below a message that has more to it
+    [SerializeField] private TMP_Text moreText;
     [SerializeField] private TMP_Text gradeText; // the grade that was just written, large enough for a glance
     [SerializeField] private TMP_Text gradedText; // and whose it is
     [SerializeField] private Image[] steps; // student, grade
@@ -30,6 +32,7 @@ public class VoicePanel : MonoBehaviour
 
     private readonly List<StudentResult> shown = new List<StudentResult>();
     private bool isListening, isBusy;
+    private Action more;
     private float level;
 
     // In a low panel the microphone shrinks, so that the results below it still have room
@@ -48,6 +51,7 @@ public class VoicePanel : MonoBehaviour
     private void Awake()
     {
         recordButton.onClick.AddListener(() => RecordClicked?.Invoke());
+        moreButton.onClick.AddListener(() => more?.Invoke());
         resultTemplate.gameObject.SetActive(false);
         SetListening(false);
         SetBusy(false);
@@ -115,9 +119,19 @@ public class VoicePanel : MonoBehaviour
     public void ShowStatus(string text, bool isError)
     {
         statusText.enabled = true;
+        moreButton.gameObject.SetActive(false);
         gradeText.text = gradedText.text = "";
         statusText.text = text;
         statusText.color = isError ? Theme.Get(Tone.ErrorOnForest) : Theme.Get(Tone.CreamSoft);
+    }
+
+    /// <summary>Adds a button to the current message.</summary>
+    public void ShowMore(string text, Action clicked)
+    {
+        more = clicked;
+        moreText.text = text;
+        moreButton.gameObject.SetActive(true);
+        ((RectTransform)moreButton.transform).anchoredPosition = new Vector2(0, -statusText.preferredHeight);
     }
 
     /// <summary>Shows a grade that was just written in place of a message, until the next one.</summary>
@@ -125,6 +139,7 @@ public class VoicePanel : MonoBehaviour
     public void ShowGrade(string grade, string student, bool check)
     {
         statusText.enabled = false;
+        moreButton.gameObject.SetActive(false);
         gradeText.text = grade;
         gradeText.color = check ? Theme.Get(Tone.ErrorOnForest) : Theme.Get(Tone.Mint);
         gradedText.text = student;

@@ -343,6 +343,22 @@ MonoBehaviour:
     m_Key: recovery_conflict
     m_Metadata:
       m_Items: []
+  - m_Id: 5331224129603
+    m_Key: whats_new_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129604
+    m_Key: whats_new_version
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129605
+    m_Key: whats_new_setting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5331224129606
+    m_Key: what_changed
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
